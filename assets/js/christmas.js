@@ -56,7 +56,7 @@
 
     function createFlakes() {
       var areaFactor = Math.max(1, (viewW * docH) / (1280 * 2400));
-      var count = Math.min(480, Math.max(195, Math.round(255 * areaFactor)));
+      var count = Math.min(310, Math.max(125, Math.round(165 * areaFactor)));
       var arr = [];
 
       for (var i = 0; i < count; i++) {
@@ -1062,9 +1062,9 @@
       // Natural reindeer rotary gallop speed (~1.55 strides/sec: graceful, powerful, never frantic)
       var strideRate = 7.4;
       var pairOffsets = [
-        { dx: 102, dy: 4, phase: 0.0, lead: false },
-        { dx: 174, dy: 1, phase: 1.55, lead: false },
-        { dx: 246, dy: -2, phase: 3.1, lead: true }
+        { dx: 92, dy: 5.5, phase: 0.0, lead: false },
+        { dx: 152, dy: 2.8, phase: 1.55, lead: false },
+        { dx: 212, dy: 0.2, phase: 3.1, lead: true }
       ];
 
       // 2. FAR-SIDE ROW: 3 Chestnut Reindeer in 3/4 depth perspective behind near-side row
@@ -1073,9 +1073,9 @@
         var fp = pairOffsets[f];
         var farAnchor = drawRealisticReindeer(
           ctx,
-          sleighX + (fp.dx - 11) * sc,
-          baseY + (fp.dy - 7.5) * sc,
-          sc * 0.87,
+          sleighX + (fp.dx - 9) * sc,
+          baseY + (fp.dy - 6) * sc,
+          sc * 0.72,
           t * strideRate + fp.phase + 0.42,
           true,
           fp.lead
@@ -1115,7 +1115,7 @@
           ctx,
           sleighX + np.dx * sc,
           baseY + np.dy * sc,
-          sc * 0.96,
+          sc * 0.80,
           t * strideRate + np.phase,
           false,
           np.lead
@@ -1206,7 +1206,7 @@
 
         // Wrap cleanly once entire 6-reindeer formation + sleigh exits right edge
         var sc = inst.h >= 80 ? 1.0 : 0.67;
-        var rigRightSpan = 290 * sc;
+        var rigRightSpan = 252 * sc;
         var rigLeftSpan = 65 * sc;
         if (inst.x - rigLeftSpan > inst.w + 40) {
           inst.x = -rigRightSpan - 30;
