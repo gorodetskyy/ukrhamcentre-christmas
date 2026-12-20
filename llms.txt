@@ -1,0 +1,25 @@
+# Ukrainian Heritage, Art & Music Centre (Ukrainian HAM)
+
+> Community-led charitable initiative in Cambridge, United Kingdom (charity organisation under registration), supporting Ukrainians, preserving Ukrainian heritage, art, and music, and fostering community development with British society.
+
+## Key Pages (English en-GB)
+- Home: https://gorodetskyy.github.io/ukrhamcentre-christmas/en/
+- About & Evidence Base: https://gorodetskyy.github.io/ukrhamcentre-christmas/en/about/
+- Our Team (3 Trustees & 20 Key People): https://gorodetskyy.github.io/ukrhamcentre-christmas/en/team/
+- Our History & Charitable Evidence Archive: https://gorodetskyy.github.io/ukrhamcentre-christmas/en/history/
+- Governance, Constitution & Public Benefit: https://gorodetskyy.github.io/ukrhamcentre-christmas/en/governance/
+- 6 Core Activities: https://gorodetskyy.github.io/ukrhamcentre-christmas/en/programmes/
+- 16 Projects Portfolio (2022-2026): https://gorodetskyy.github.io/ukrhamcentre-christmas/en/projects/
+- Events Calendar & Archive: https://gorodetskyy.github.io/ukrhamcentre-christmas/en/events/
+- White Bird Literary Competition & Archive: https://gorodetskyy.github.io/ukrhamcentre-christmas/en/white-bird/
+- Community Digest: https://gorodetskyy.github.io/ukrhamcentre-christmas/en/digest/
+- Volunteer Portal: https://gorodetskyy.github.io/ukrhamcentre-christmas/en/volunteer/
+- Membership & 3 Charity Donation Funds: https://gorodetskyy.github.io/ukrhamcentre-christmas/en/donate/
+- Contact & Support: https://gorodetskyy.github.io/ukrhamcentre-christmas/en/contact/
+
+## Ukrainian Mirror (uk / UA)
+- Full Ukrainian mirror available at https://gorodetskyy.github.io/ukrhamcentre-christmas/uk/ with 1-to-1 route parity.
+
+## Contact
+- Email: ukrhamcentre@gmail.com
+- Location: Cambridge, United Kingdom

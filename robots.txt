@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://gorodetskyy.github.io/ukrhamcentre-christmas/sitemap.xml
