@@ -363,6 +363,22 @@
         var name = String(formData.get('full_name') || '').trim();
         var email = String(formData.get('email') || '').trim();
         var message = String(formData.get('message') || '').trim();
+        var utm = String(formData.get('utm_attribution') || '{}');
+
+        try {
+          window.dispatchEvent(
+            new CustomEvent('ukrham:enquiry', {
+              detail: {
+                route_type: routeType,
+                full_name: name,
+                email: email,
+                message: message,
+                lang: lang,
+                utm: utm
+              }
+            })
+          );
+        } catch (e) {}
 
         if (endpoint !== '') {
           fetch(endpoint, {
