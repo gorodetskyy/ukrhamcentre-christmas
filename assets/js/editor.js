@@ -1506,7 +1506,7 @@
               if (m.type === 'video') {
                 return (
                   '<figure class="history-figure history-figure--video"><div class="history-video-frame">' +
-                  '<video class="history-video" controls playsinline preload="metadata" poster="' + esc(resolveImageSrc(m.poster)) + '" width="' + esc(m.width || 832) + '" height="' + esc(m.height || 464) + '">' +
+                  '<video class="history-video" controls playsinline preload="none" poster="' + esc(resolveImageSrc(m.poster)) + '" width="' + esc(m.width || 832) + '" height="' + esc(m.height || 464) + '">' +
                   '<source src="' + rootRel + 'assets/videos/' + esc(m.src) + '" type="video/mp4"></video></div>' + cap + '</figure>'
                 );
               }

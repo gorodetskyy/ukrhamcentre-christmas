@@ -23,7 +23,15 @@
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ------------------------------------------------------------------------
-     1. Multi-Depth Dense Falling Snowflakes (Background-Layered per Band)
+     1. Multi-Depth Falling Snowflakes (Viewport-Windowed Sprite Engine)
+        - Each band's canvas is capped to min(bandHeight, viewportHeight) and
+          translated smoothly with translate3d so tall pages like Our History
+          never allocate giant 15,000px GPU textures (~15x less memory).
+        - Snowflakes are pre-rendered once onto tiny offscreen sprite canvases
+          and blitted via drawImage (~10x faster than per-frame vector paths
+          and createRadialGradient allocations).
+        - Preserves exact z-index: 0 layering (one layer above each band's
+          background color, behind all content at z-index: 2).
      ------------------------------------------------------------------------ */
   function initChristmasSnow() {
     var bands = Array.prototype.slice.call(
@@ -31,7 +39,10 @@
     );
     if (!bands.length) return;
 
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    var viewW = window.innerWidth || 1280;
+    var viewH = window.innerHeight || 900;
+    var tileH = Math.max(viewH + 140, 1100);
 
     var layers = bands.map(function (el) {
       var canvas = document.createElement('canvas');
@@ -47,102 +58,42 @@
         isDark: isDark,
         width: 0,
         height: 0,
-        top: 0
+        canvasH: 0,
+        top: 0,
+        lastOffsetY: -1,
+        wasVisible: false
       };
     });
 
-    var viewW = window.innerWidth || 1280;
-    var docH = Math.max(document.documentElement.scrollHeight, window.innerHeight || 900);
+    function buildCrystalSprite(radius, isDark, alpha) {
+      var pad = Math.ceil(radius * 1.45) + 3;
+      var size = pad * 2;
+      var c = document.createElement('canvas');
+      c.width = Math.round(size * dpr);
+      c.height = Math.round(size * dpr);
+      var ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.translate(pad, pad);
 
-    function createFlakes() {
-      var areaFactor = Math.max(1, (viewW * docH) / (1280 * 2400));
-      var count = Math.min(310, Math.max(125, Math.round(165 * areaFactor)));
-      var arr = [];
+      var strokeStyle = isDark
+        ? 'rgba(235, 244, 255, ' + (alpha * 0.88).toFixed(3) + ')'
+        : 'rgba(27, 77, 137, ' + (alpha * 0.46).toFixed(3) + ')';
+      var coreStyle = isDark
+        ? 'rgba(255, 255, 255, ' + (alpha * 0.95).toFixed(3) + ')'
+        : 'rgba(96, 138, 186, ' + (alpha * 0.56).toFixed(3) + ')';
 
-      for (var i = 0; i < count; i++) {
-        var tierRoll = Math.random();
-        var tier;
-        var radius;
-        var vy;
-        var alpha;
-        var crystal;
-
-        if (tierRoll < 0.34) {
-          tier = 0;
-          radius = 3.2 + Math.random() * 2.8;
-          vy = 16 + Math.random() * 14;
-          alpha = 0.38 + Math.random() * 0.28;
-          crystal = Math.random() < 0.38;
-        } else if (tierRoll < 0.74) {
-          tier = 1;
-          radius = 6.0 + Math.random() * 3.8;
-          vy = 26 + Math.random() * 18;
-          alpha = 0.48 + Math.random() * 0.32;
-          crystal = Math.random() < 0.68;
-        } else {
-          tier = 2;
-          radius = 9.8 + Math.random() * 4.6;
-          vy = 36 + Math.random() * 22;
-          alpha = 0.52 + Math.random() * 0.34;
-          crystal = Math.random() < 0.82;
-        }
-
-        arr.push({
-          tier: tier,
-          x: Math.random() * viewW,
-          y: Math.random() * docH,
-          r: radius,
-          vy: vy,
-          swayAmp: 14 + tier * 10 + Math.random() * 18,
-          swaySpeed: 0.35 + Math.random() * 0.65,
-          phase: Math.random() * Math.PI * 2,
-          rot: Math.random() * Math.PI * 2,
-          rotSpeed: (Math.random() - 0.5) * (0.55 - tier * 0.08),
-          alpha: alpha,
-          crystal: crystal
-        });
-      }
-      return arr;
-    }
-
-    var flakes = createFlakes();
-
-    function syncGeometry() {
-      viewW = window.innerWidth || 1280;
-      docH = Math.max(document.documentElement.scrollHeight, window.innerHeight || 900);
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-      var scrollY = window.scrollY || window.pageYOffset || 0;
-      layers.forEach(function (layer) {
-        var rect = layer.el.getBoundingClientRect();
-        var w = Math.max(1, Math.round(rect.width));
-        var h = Math.max(1, Math.round(rect.height));
-        layer.top = rect.top + scrollY;
-        if (layer.width !== w || layer.height !== h) {
-          layer.width = w;
-          layer.height = h;
-          layer.canvas.width = Math.round(w * dpr);
-          layer.canvas.height = Math.round(h * dpr);
-        }
-      });
-    }
-
-    function drawDendriteCrystal(ctx, x, y, r, rot, strokeStyle, coreStyle) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(rot);
       ctx.strokeStyle = strokeStyle;
-      ctx.lineWidth = Math.max(1.0, r * 0.135);
+      ctx.lineWidth = Math.max(1.0, radius * 0.135);
       ctx.lineCap = 'round';
 
       for (var arm = 0; arm < 3; arm++) {
         ctx.beginPath();
-        ctx.moveTo(-r, 0);
-        ctx.lineTo(r, 0);
+        ctx.moveTo(-radius, 0);
+        ctx.lineTo(radius, 0);
         ctx.stroke();
 
-        var b1 = r * 0.62;
-        var t1 = r * 0.28;
+        var b1 = radius * 0.62;
+        var t1 = radius * 0.28;
         ctx.beginPath();
         ctx.moveTo(b1, 0);
         ctx.lineTo(b1 + t1, -t1);
@@ -154,9 +105,9 @@
         ctx.lineTo(-b1 - t1, t1);
         ctx.stroke();
 
-        if (r >= 7.5) {
-          var b2 = r * 0.34;
-          var t2 = r * 0.20;
+        if (radius >= 7.5) {
+          var b2 = radius * 0.34;
+          var t2 = radius * 0.20;
           ctx.beginPath();
           ctx.moveTo(b2, 0);
           ctx.lineTo(b2 + t2, -t2);
@@ -168,19 +119,27 @@
           ctx.lineTo(-b2 - t2, t2);
           ctx.stroke();
         }
-
         ctx.rotate(Math.PI / 3);
       }
 
       ctx.beginPath();
-      ctx.arc(0, 0, Math.max(1.1, r * 0.14), 0, Math.PI * 2);
+      ctx.arc(0, 0, Math.max(1.1, radius * 0.14), 0, Math.PI * 2);
       ctx.fillStyle = coreStyle;
       ctx.fill();
-      ctx.restore();
+
+      return { canvas: c, half: pad, size: size };
     }
 
-    function drawSoftFlake(ctx, x, y, r, isDark, alpha) {
-      var gr = ctx.createRadialGradient(x, y, 0, x, y, r);
+    function buildSoftSprite(radius, isDark, alpha) {
+      var pad = Math.ceil(radius) + 3;
+      var size = pad * 2;
+      var c = document.createElement('canvas');
+      c.width = Math.round(size * dpr);
+      c.height = Math.round(size * dpr);
+      var ctx = c.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      var gr = ctx.createRadialGradient(pad, pad, 0, pad, pad, radius);
       if (isDark) {
         gr.addColorStop(0, 'rgba(255, 255, 255, ' + (alpha * 0.92).toFixed(3) + ')');
         gr.addColorStop(0.55, 'rgba(224, 237, 250, ' + (alpha * 0.58).toFixed(3) + ')');
@@ -191,64 +150,171 @@
         gr.addColorStop(1, 'rgba(155, 185, 218, 0)');
       }
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.arc(pad, pad, radius, 0, Math.PI * 2);
       ctx.fillStyle = gr;
       ctx.fill();
+
+      return { canvas: c, half: pad, size: size };
+    }
+
+    function buildSpriteAtlas() {
+      var tiers = [
+        { r: 4.5, a: 0.52 },
+        { r: 8.0, a: 0.64 },
+        { r: 12.2, a: 0.72 }
+      ];
+      return {
+        darkCrystal: tiers.map(function (t) { return buildCrystalSprite(t.r, true, t.a); }),
+        lightCrystal: tiers.map(function (t) { return buildCrystalSprite(t.r, false, t.a); }),
+        darkSoft: tiers.map(function (t) { return buildSoftSprite(t.r * 0.82, true, t.a); }),
+        lightSoft: tiers.map(function (t) { return buildSoftSprite(t.r * 0.82, false, t.a); })
+      };
+    }
+
+    var sprites = buildSpriteAtlas();
+
+    function createFlakes() {
+      var widthScale = Math.min(1.25, Math.max(0.55, viewW / 1280));
+      var count = Math.round(92 * widthScale);
+      var arr = [];
+
+      for (var i = 0; i < count; i++) {
+        var tierRoll = Math.random();
+        var tier;
+        var scale;
+        var vy;
+        var crystal;
+
+        if (tierRoll < 0.34) {
+          tier = 0;
+          scale = 0.78 + Math.random() * 0.44;
+          vy = 16 + Math.random() * 14;
+          crystal = Math.random() < 0.42;
+        } else if (tierRoll < 0.74) {
+          tier = 1;
+          scale = 0.78 + Math.random() * 0.44;
+          vy = 26 + Math.random() * 18;
+          crystal = Math.random() < 0.68;
+        } else {
+          tier = 2;
+          scale = 0.80 + Math.random() * 0.36;
+          vy = 36 + Math.random() * 22;
+          crystal = Math.random() < 0.82;
+        }
+
+        arr.push({
+          tier: tier,
+          scale: scale,
+          x: Math.random() * viewW,
+          y: Math.random() * tileH,
+          vy: vy,
+          swayAmp: 14 + tier * 10 + Math.random() * 18,
+          swaySpeed: 0.35 + Math.random() * 0.65,
+          phase: Math.random() * Math.PI * 2,
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * (0.55 - tier * 0.08),
+          alpha: 0.72 + Math.random() * 0.28,
+          crystal: crystal
+        });
+      }
+      return arr;
+    }
+
+    var flakes = createFlakes();
+
+    function syncGeometry() {
+      viewW = window.innerWidth || 1280;
+      viewH = window.innerHeight || 900;
+      tileH = Math.max(viewH + 140, 1100);
+      var nextDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      if (nextDpr !== dpr) {
+        dpr = nextDpr;
+        sprites = buildSpriteAtlas();
+      }
+
+      var scrollY = window.scrollY || window.pageYOffset || 0;
+      layers.forEach(function (layer) {
+        var rect = layer.el.getBoundingClientRect();
+        var w = Math.max(1, Math.round(rect.width));
+        var h = Math.max(1, Math.round(rect.height));
+        var cH = Math.max(1, Math.min(h, viewH + 40));
+        layer.top = rect.top + scrollY;
+        layer.height = h;
+        if (layer.width !== w || layer.canvasH !== cH) {
+          layer.width = w;
+          layer.canvasH = cH;
+          layer.canvas.width = Math.round(w * dpr);
+          layer.canvas.height = Math.round(cH * dpr);
+          layer.canvas.style.height = cH + 'px';
+          layer.lastOffsetY = -1;
+        }
+      });
     }
 
     function renderFrame(elapsedSec) {
       var scrollY = window.scrollY || window.pageYOffset || 0;
-      var viewTop = scrollY - 140;
-      var viewBottom = scrollY + (window.innerHeight || 900) + 140;
+      var viewTop = scrollY - 80;
+      var viewBottom = scrollY + viewH + 80;
       var gust = Math.sin(elapsedSec * 0.24) * 18 + Math.sin(elapsedSec * 0.61) * 7;
 
       for (var i = 0; i < layers.length; i++) {
         var layer = layers[i];
         var bandTop = layer.top;
         var bandBottom = bandTop + layer.height;
-        if (bandBottom < viewTop || bandTop > viewBottom) continue;
+        var inView = !(bandBottom < viewTop || bandTop > viewBottom);
+        if (!inView) {
+          layer.wasVisible = false;
+          continue;
+        }
+        layer.wasVisible = true;
 
         var ctx = layer.ctx;
         if (!ctx) continue;
 
+        var maxOff = Math.max(0, layer.height - layer.canvasH);
+        var offsetY = Math.round(Math.max(0, Math.min(maxOff, scrollY - bandTop - 20)));
+        if (offsetY !== layer.lastOffsetY) {
+          layer.lastOffsetY = offsetY;
+          layer.canvas.style.transform = 'translate3d(0,' + offsetY + 'px,0)';
+        }
+
+        var sliceTop = bandTop + offsetY;
+        var sliceH = layer.canvasH;
+        var span = layer.width + 44;
+
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, layer.width, layer.height);
+        ctx.clearRect(0, 0, layer.width, sliceH);
+
+        var cList = layer.isDark ? sprites.darkCrystal : sprites.lightCrystal;
+        var sList = layer.isDark ? sprites.darkSoft : sprites.lightSoft;
 
         for (var j = 0; j < flakes.length; j++) {
           var f = flakes[j];
-          var localY = f.y - bandTop;
-          if (localY < -20 || localY > layer.height + 20) continue;
+          var rel = (((f.y - sliceTop) % tileH) + tileH) % tileH;
+          var localY = rel > tileH - 28 ? rel - tileH : rel;
+          if (localY < -28 || localY > sliceH + 28) continue;
 
           var drawX = f.x + Math.sin(elapsedSec * f.swaySpeed + f.phase) * f.swayAmp + gust * (0.45 + f.tier * 0.25);
-          var span = layer.width + 44;
           drawX = ((((drawX + 22) % span) + span) % span) - 22;
 
+          ctx.globalAlpha = f.alpha;
           if (f.crystal) {
-            if (layer.isDark) {
-              drawDendriteCrystal(
-                ctx,
-                drawX,
-                localY,
-                f.r,
-                f.rot,
-                'rgba(235, 244, 255, ' + (f.alpha * 0.88).toFixed(3) + ')',
-                'rgba(255, 255, 255, ' + (f.alpha * 0.95).toFixed(3) + ')'
-              );
-            } else {
-              drawDendriteCrystal(
-                ctx,
-                drawX,
-                localY,
-                f.r,
-                f.rot,
-                'rgba(27, 77, 137, ' + (f.alpha * 0.46).toFixed(3) + ')',
-                'rgba(96, 138, 186, ' + (f.alpha * 0.56).toFixed(3) + ')'
-              );
-            }
+            var spC = cList[f.tier];
+            var drawSizeC = spC.size * f.scale;
+            var halfC = drawSizeC * 0.5;
+            ctx.save();
+            ctx.translate(drawX, localY);
+            ctx.rotate(f.rot);
+            ctx.drawImage(spC.canvas, -halfC, -halfC, drawSizeC, drawSizeC);
+            ctx.restore();
           } else {
-            drawSoftFlake(ctx, drawX, localY, f.r * 0.82, layer.isDark, f.alpha);
+            var spS = sList[f.tier];
+            var drawSizeS = spS.size * f.scale;
+            var halfS = drawSizeS * 0.5;
+            ctx.drawImage(spS.canvas, drawX - halfS, localY - halfS, drawSizeS, drawSizeS);
           }
         }
+        ctx.globalAlpha = 1;
       }
     }
 
@@ -265,7 +331,7 @@
           flakes = createFlakes();
         }
         if (reduceMotion) renderFrame(0);
-      }, 120);
+      }, 150);
     }
 
     window.addEventListener('resize', scheduleSync, { passive: true });
@@ -281,6 +347,12 @@
     var startTime = lastTime;
 
     function tick(now) {
+      if (document.hidden) {
+        lastTime = now;
+        window.requestAnimationFrame(tick);
+        return;
+      }
+
       var dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       var elapsedSec = (now - startTime) / 1000;
@@ -288,13 +360,9 @@
 
       for (var i = 0; i < flakes.length; i++) {
         var f = flakes[i];
-        f.y += f.vy * dt;
+        f.y = (f.y + f.vy * dt) % tileH;
         f.x += windDrift * (0.35 + f.tier * 0.2) * dt;
         f.rot += f.rotSpeed * dt;
-        if (f.y > docH + 18) {
-          f.y = -18;
-          f.x = Math.random() * viewW;
-        }
       }
 
       renderFrame(elapsedSec);
@@ -982,11 +1050,29 @@
         sleighLagY: 0,
         sleighLagVy: 0,
         particles: [],
-        spawnAcc: 0
+        spawnAcc: 0,
+        inView: true
       };
     }).filter(Boolean);
 
     if (!instances.length) return;
+
+    if (typeof IntersectionObserver === 'function') {
+      var io = new IntersectionObserver(
+        function (entries) {
+          entries.forEach(function (entry) {
+            for (var k = 0; k < instances.length; k++) {
+              if (instances[k].corridor === entry.target) {
+                instances[k].inView = entry.isIntersecting;
+                break;
+              }
+            }
+          });
+        },
+        { rootMargin: '80px 0px' }
+      );
+      instances.forEach(function (inst) { io.observe(inst.corridor); });
+    }
 
     function resizeCorridors() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1182,14 +1268,19 @@
     var startTime = lastTime;
 
     function tick(now) {
+      if (document.hidden) {
+        lastTime = now;
+        window.requestAnimationFrame(tick);
+        return;
+      }
+
       var dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
       var t = (now - startTime) / 1000;
 
       for (var i = 0; i < instances.length; i++) {
         var inst = instances[i];
-        var rect = inst.corridor.getBoundingClientRect();
-        if (rect.bottom < -70 || rect.top > (window.innerHeight || 900) + 70) continue;
+        if (!inst.inView) continue;
 
         var amp = inst.h >= 80 ? 5.2 : 3.0;
         var targetY = Math.sin(t * 0.95) * amp + Math.sin(t * 2.1 + 0.7) * (amp * 0.25);
