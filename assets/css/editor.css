@@ -118,7 +118,8 @@ html.ham-editor-on .site-header {
   gap: 0.3rem;
 }
 
-.ham-ed-mob-toggle {
+.ham-ed-mob-toggle,
+.ham-ed-btn.ham-ed-mob-toggle {
   display: none;
 }
 
@@ -139,7 +140,8 @@ html.ham-editor-on .site-header {
   .ham-ed-nav {
     display: none;
   }
-  .ham-ed-mob-toggle {
+  .ham-ed-mob-toggle,
+  .ham-ed-btn.ham-ed-mob-toggle {
     display: inline-flex;
   }
   .ham-ed-badge__text {
