@@ -798,20 +798,26 @@
     return Promise.all([fetchBaseData(), dbGet('cms_state')]).then(function (res) {
       var seed = res[0];
       var saved = res[1];
-      if (saved && saved.en && saved.uk) {
+      if (saved && saved.en && saved.uk && saved.baseVer === dataVer) {
         storeState = saved;
         storeState.photos = storeState.photos || {};
         storeState.revisions = storeState.revisions || [];
         storeState.enquiries = storeState.enquiries || [];
       } else {
+        var keptEnquiries = saved && saved.enquiries ? saved.enquiries : [];
         storeState = {
+          baseVer: dataVer,
           en: deepClone(seed.en),
           uk: deepClone(seed.uk),
           photos: {},
           revisions: [],
-          enquiries: [],
+          enquiries: keptEnquiries,
           updatedAt: new Date().toISOString()
         };
+        if (saved && saved.baseVer !== dataVer) {
+          try { localStorage.removeItem(HAS_EDITS_KEY); } catch (e) {}
+          dbSet('cms_state', storeState).catch(function () {});
+        }
       }
       return storeState;
     });
@@ -846,6 +852,7 @@
       uk: deepClone(storeState.uk),
       photos: deepClone(storeState.photos || {})
     };
+    storeState.baseVer = dataVer;
     storeState.en = nextEn;
     storeState.uk = nextUk;
     storeState.photos = nextPhotos;
