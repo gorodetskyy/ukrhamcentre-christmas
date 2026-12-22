@@ -407,11 +407,37 @@
     });
   }
 
+  function initFacebookVideoEmbeds() {
+    document.addEventListener('click', function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('[data-fb-play]') : null;
+      if (!btn) return;
+      var wrap = btn.closest('[data-fb-embed]');
+      if (!wrap) return;
+      var videoUrl = (wrap.getAttribute('data-fb-url') || '').trim();
+      if (!videoUrl) return;
+      var title = wrap.getAttribute('data-fb-title') || 'Facebook video';
+      var iframe = document.createElement('iframe');
+      iframe.className = 'history-fb-iframe';
+      iframe.src =
+        'https://www.facebook.com/plugins/video.php?href=' +
+        encodeURIComponent(videoUrl) +
+        '&show_text=false&autoplay=true';
+      iframe.title = title;
+      iframe.setAttribute('scrolling', 'no');
+      iframe.setAttribute('frameborder', '0');
+      iframe.setAttribute('allowfullscreen', 'true');
+      iframe.setAttribute('allow', 'autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share');
+      wrap.innerHTML = '';
+      wrap.appendChild(iframe);
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initLanguageSwitcher();
     initHeaderMegaMenu();
     initMobileMenu();
     captureUtmAttribution();
     initForms();
+    initFacebookVideoEmbeds();
   });
 })();

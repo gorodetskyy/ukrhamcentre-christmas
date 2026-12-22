@@ -34,16 +34,46 @@
       "summary": "Our story, charitable mission, evidence base, and UK governance.",
       "allLabel": "All about Ukrainian HAM",
       "topics": [
-        { "label": "Who We Are", "path": "about/#who-we-are" },
-        { "label": "Mission & Vision", "path": "about/#mission" },
-        { "label": "Who Benefits", "path": "about/#who-benefits" },
-        { "label": "Creative Health Evidence", "path": "about/#evidence" },
-        { "label": "Our Cambridge Community", "path": "about/#community" },
-        { "label": "Our Team (Trustees & Key People)", "path": "team/" },
-        { "label": "Our History & Impact Archive", "path": "history/" },
-        { "label": "Governance & Constitution", "path": "governance/" },
-        { "label": "Charitable Objects", "path": "governance/#objects" },
-        { "label": "Public Benefit & Policies", "path": "governance/#policies" }
+        {
+          "label": "Who We Are",
+          "path": "about/#who-we-are"
+        },
+        {
+          "label": "Mission & Vision",
+          "path": "about/#mission"
+        },
+        {
+          "label": "Who Benefits",
+          "path": "about/#who-benefits"
+        },
+        {
+          "label": "Creative Health Evidence",
+          "path": "about/#evidence"
+        },
+        {
+          "label": "Our Cambridge Community",
+          "path": "about/#community"
+        },
+        {
+          "label": "Our Team (Trustees & Key People)",
+          "path": "team/"
+        },
+        {
+          "label": "Our History & Impact Archive",
+          "path": "history/"
+        },
+        {
+          "label": "Governance & Constitution",
+          "path": "governance/"
+        },
+        {
+          "label": "Charitable Objects",
+          "path": "governance/#objects"
+        },
+        {
+          "label": "Public Benefit & Policies",
+          "path": "governance/#policies"
+        }
       ]
     },
     {
@@ -53,10 +83,22 @@
       "summary": "The three trustees and twenty key volunteers, coordinators, and mentors guiding Ukrainian HAM in Cambridge.",
       "allLabel": "Meet our full team",
       "topics": [
-        { "label": "Board of Trustees (3)", "path": "team/#trustees" },
-        { "label": "Our Key People (20)", "path": "team/#key-people" },
-        { "label": "Volunteer With Us", "path": "volunteer/" },
-        { "label": "Governance & Constitution", "path": "governance/" }
+        {
+          "label": "Board of Trustees (3)",
+          "path": "team/#trustees"
+        },
+        {
+          "label": "Our Key People (20)",
+          "path": "team/#key-people"
+        },
+        {
+          "label": "Volunteer With Us",
+          "path": "volunteer/"
+        },
+        {
+          "label": "Governance & Constitution",
+          "path": "governance/"
+        }
       ]
     },
     {
@@ -66,11 +108,26 @@
       "summary": "Verified chronological record of Ukrainian HAM concerts, marches, commendations, and charitable public benefit since 2022.",
       "allLabel": "Explore our full history",
       "topics": [
-        { "label": "Downing Site Church Concert (Feb 2023)", "path": "history/#downing-site-church-feb-2023" },
-        { "label": "London Vyshyvanka Day March (2023)", "path": "history/#london-vyshyvanka-march-2023" },
-        { "label": "Edutainment UK Commendation (Dec 2024)", "path": "history/#edutainment-uk-2024-commendation" },
-        { "label": "16 Projects Portfolio (2022-2026)", "path": "projects/" },
-        { "label": "Governance & Public Benefit", "path": "governance/" }
+        {
+          "label": "Downing Site Church Concert (Feb 2023)",
+          "path": "history/#downing-site-church-feb-2023"
+        },
+        {
+          "label": "London Vyshyvanka Day March (2023)",
+          "path": "history/#london-vyshyvanka-march-2023"
+        },
+        {
+          "label": "Edutainment UK Commendation (Dec 2024)",
+          "path": "history/#edutainment-uk-2024-commendation"
+        },
+        {
+          "label": "16 Projects Portfolio (2022-2026)",
+          "path": "projects/"
+        },
+        {
+          "label": "Governance & Public Benefit",
+          "path": "governance/"
+        }
       ]
     },
     {
@@ -80,12 +137,30 @@
       "summary": "Six core pillars connecting community support with living Ukrainian culture.",
       "allLabel": "All 6 core activities",
       "topics": [
-        { "label": "Integration & Socialisation", "path": "programmes/#integration" },
-        { "label": "Community Development & Volunteering", "path": "programmes/#community-development" },
-        { "label": "Cultural Heritage, Art & Music", "path": "programmes/#heritage-art-music" },
-        { "label": "Language & Culture", "path": "programmes/#language-culture" },
-        { "label": "Festivals, Women & Children", "path": "programmes/#women-children-festivals" },
-        { "label": "Older People & Integration", "path": "programmes/#older-people" }
+        {
+          "label": "Integration & Socialisation",
+          "path": "programmes/#integration"
+        },
+        {
+          "label": "Community Development & Volunteering",
+          "path": "programmes/#community-development"
+        },
+        {
+          "label": "Cultural Heritage, Art & Music",
+          "path": "programmes/#heritage-art-music"
+        },
+        {
+          "label": "Language & Culture",
+          "path": "programmes/#language-culture"
+        },
+        {
+          "label": "Festivals, Women & Children",
+          "path": "programmes/#women-children-festivals"
+        },
+        {
+          "label": "Older People & Integration",
+          "path": "programmes/#older-people"
+        }
       ]
     },
     {
@@ -96,22 +171,70 @@
       "allLabel": "Explore all 16 projects",
       "columns": 3,
       "topics": [
-        { "label": "Historical - Literary CoffeeShop", "path": "projects/#coffeehouse" },
-        { "label": "White Bird Literary Competition", "path": "projects/#white-bird" },
-        { "label": "Mandrivka Language Course (In-Person)", "path": "projects/#mandrivka-inperson" },
-        { "label": "Mandrivka 3-Day Intensive", "path": "projects/#mandrivka-short" },
-        { "label": "Ukrainian Cinema Club (UCCD)", "path": "projects/#uccd" },
-        { "label": "IT School for Seniors", "path": "projects/#it-seniors" },
-        { "label": "Digital Art & Animation (Ages 8-14)", "path": "projects/#digital-art-kids" },
-        { "label": "Children of Ukrainian Heroes", "path": "projects/#children-of-heroes" },
-        { "label": "Octopus Creative Studio", "path": "projects/#octopus-studio" },
-        { "label": "Youth Fitness Dance", "path": "projects/#fitness-dance" },
-        { "label": "Fine & Contemporary Art Workshops", "path": "projects/#art-workshops" },
-        { "label": "Festivals, Exhibitions & Fairs", "path": "projects/#festivals-fairs" },
-        { "label": "Professional Concerts in Cambridge", "path": "projects/#concerts" },
-        { "label": "Seniors Fitness Rhythmic", "path": "projects/#seniors-rhythmic" },
-        { "label": "Volunteer Legal Advisory", "path": "projects/#legal-support" },
-        { "label": "Charity & Volunteer Aid for Ukraine", "path": "projects/#charity-aid" }
+        {
+          "label": "Historical - Literary CoffeeShop",
+          "path": "projects/#coffeehouse"
+        },
+        {
+          "label": "White Bird Literary Competition",
+          "path": "projects/#white-bird"
+        },
+        {
+          "label": "Mandrivka Language Course (In-Person)",
+          "path": "projects/#mandrivka-inperson"
+        },
+        {
+          "label": "Mandrivka 3-Day Intensive",
+          "path": "projects/#mandrivka-short"
+        },
+        {
+          "label": "Ukrainian Cinema Club (UCCD)",
+          "path": "projects/#uccd"
+        },
+        {
+          "label": "IT School for Seniors",
+          "path": "projects/#it-seniors"
+        },
+        {
+          "label": "Digital Art & Animation (Ages 8-14)",
+          "path": "projects/#digital-art-kids"
+        },
+        {
+          "label": "Children of Ukrainian Heroes",
+          "path": "projects/#children-of-heroes"
+        },
+        {
+          "label": "Octopus Creative Studio",
+          "path": "projects/#octopus-studio"
+        },
+        {
+          "label": "Youth Fitness Dance",
+          "path": "projects/#fitness-dance"
+        },
+        {
+          "label": "Fine & Contemporary Art Workshops",
+          "path": "projects/#art-workshops"
+        },
+        {
+          "label": "Festivals, Exhibitions & Fairs",
+          "path": "projects/#festivals-fairs"
+        },
+        {
+          "label": "Professional Concerts in Cambridge",
+          "path": "projects/#concerts"
+        },
+        {
+          "label": "Seniors Fitness Rhythmic",
+          "path": "projects/#seniors-rhythmic"
+        },
+        {
+          "label": "Volunteer Legal Advisory",
+          "path": "projects/#legal-support"
+        },
+        {
+          "label": "Charity & Volunteer Aid for Ukraine",
+          "path": "projects/#charity-aid"
+        }
       ]
     },
     {
@@ -121,13 +244,34 @@
       "summary": "Gatherings, concerts, courses, and milestones across Cambridge venues.",
       "allLabel": "View full calendar",
       "topics": [
-        { "label": "About Cambridge Venues", "path": "events/#venues" },
-        { "label": "Upcoming Events & Gatherings", "path": "events/#upcoming" },
-        { "label": "Historical - Literary CoffeeShop", "path": "events/#literature-historical-coffeehouse-jan-2027" },
-        { "label": "Mandrivka Ukrainian Course", "path": "events/#mandrivka-ukrainian-for-britons-2027" },
-        { "label": "White Bird 2027 Readings", "path": "events/#white-bird-2027-launch" },
-        { "label": "Chamber Music Charity Concert", "path": "events/#cambridge-charity-concert-spring-2027" },
-        { "label": "Past Milestones Archive", "path": "events/#archive" }
+        {
+          "label": "About Cambridge Venues",
+          "path": "events/#venues"
+        },
+        {
+          "label": "Upcoming Events & Gatherings",
+          "path": "events/#upcoming"
+        },
+        {
+          "label": "Historical - Literary CoffeeShop",
+          "path": "events/#literature-historical-coffeehouse-jan-2027"
+        },
+        {
+          "label": "Mandrivka Ukrainian Course",
+          "path": "events/#mandrivka-ukrainian-for-britons-2027"
+        },
+        {
+          "label": "White Bird 2027 Readings",
+          "path": "events/#white-bird-2027-launch"
+        },
+        {
+          "label": "Chamber Music Charity Concert",
+          "path": "events/#cambridge-charity-concert-spring-2027"
+        },
+        {
+          "label": "Past Milestones Archive",
+          "path": "events/#archive"
+        }
       ]
     },
     {
@@ -137,10 +281,22 @@
       "summary": "Flexible roles from 2 hours a month, onboarding, and artist proposals.",
       "allLabel": "Volunteer overview",
       "topics": [
-        { "label": "Six Flexible Volunteer Roles", "path": "volunteer/#roles" },
-        { "label": "5-Step Onboarding Journey", "path": "volunteer/#onboarding" },
-        { "label": "How We Support Volunteers", "path": "volunteer/#support" },
-        { "label": "Volunteering Questions", "path": "volunteer/#faq" }
+        {
+          "label": "Six Flexible Volunteer Roles",
+          "path": "volunteer/#roles"
+        },
+        {
+          "label": "5-Step Onboarding Journey",
+          "path": "volunteer/#onboarding"
+        },
+        {
+          "label": "How We Support Volunteers",
+          "path": "volunteer/#support"
+        },
+        {
+          "label": "Volunteering Questions",
+          "path": "volunteer/#faq"
+        }
       ]
     },
     {
@@ -151,11 +307,26 @@
       "summary": "Community bulletin, editorial rubrics, and the White Bird archive.",
       "allLabel": "Read Community Digest",
       "topics": [
-        { "label": "About the Community Digest", "path": "digest/#welcome" },
-        { "label": "Inside Each Issue (6 Rubrics)", "path": "digest/#rubrics" },
-        { "label": "Write or Contribute", "path": "digest/#contribute" },
-        { "label": "White Bird Literary Archive", "path": "white-bird/" },
-        { "label": "2026 Archive & UK Almanac", "path": "white-bird/#archive" }
+        {
+          "label": "About the Community Digest",
+          "path": "digest/#welcome"
+        },
+        {
+          "label": "Inside Each Issue (6 Rubrics)",
+          "path": "digest/#rubrics"
+        },
+        {
+          "label": "Write or Contribute",
+          "path": "digest/#contribute"
+        },
+        {
+          "label": "White Bird Literary Archive",
+          "path": "white-bird/"
+        },
+        {
+          "label": "2026 Archive & UK Almanac",
+          "path": "white-bird/#archive"
+        }
       ]
     },
     {
@@ -165,15 +336,33 @@
       "summary": "Reach our Cambridge team for support, membership, donations, or partnerships.",
       "allLabel": "Contact & support",
       "topics": [
-        { "label": "Direct Contact Details", "path": "contact/#direct" },
-        { "label": "Send a Message", "path": "contact/#message-form" },
-        { "label": "Become a Member", "path": "donate/#membership" },
-        { "label": "Donate & 3 Charity Funds", "path": "donate/#funds" },
-        { "label": "Governance & Documents", "path": "governance/" }
+        {
+          "label": "Direct Contact Details",
+          "path": "contact/#direct"
+        },
+        {
+          "label": "Send a Message",
+          "path": "contact/#message-form"
+        },
+        {
+          "label": "Become a Member",
+          "path": "donate/#membership"
+        },
+        {
+          "label": "Donate & 3 Charity Funds",
+          "path": "donate/#funds"
+        },
+        {
+          "label": "Governance & Documents",
+          "path": "governance/"
+        }
       ]
     }
   ],
-  "headerCta": { "label": "Support Us", "path": "donate/" },
+  "headerCta": {
+    "label": "Support Us",
+    "path": "donate/"
+  },
   "footer": {
     "aboutText": "A community-led charitable initiative in Cambridge supporting displaced Ukrainians, preserving Ukrainian heritage, art, and music, and building lasting bridges with British society.",
     "emailLabel": "Email",
@@ -181,26 +370,74 @@
     "getInvolvedTitle": "Get Involved",
     "transparencyTitle": "Legal & Governance",
     "linksExplore": [
-      { "label": "About Ukrainian HAM", "path": "about/" },
-      { "label": "Our Team", "path": "team/" },
-      { "label": "Our History", "path": "history/" },
-      { "label": "6 Core Activities", "path": "programmes/" },
-      { "label": "16 Projects Portfolio", "path": "projects/" },
-      { "label": "Events & Archive", "path": "events/" },
-      { "label": "White Bird Literary Archive", "path": "white-bird/" },
-      { "label": "Community Digest", "path": "digest/" }
+      {
+        "label": "About Ukrainian HAM",
+        "path": "about/"
+      },
+      {
+        "label": "Our Team",
+        "path": "team/"
+      },
+      {
+        "label": "Our History",
+        "path": "history/"
+      },
+      {
+        "label": "6 Core Activities",
+        "path": "programmes/"
+      },
+      {
+        "label": "16 Projects Portfolio",
+        "path": "projects/"
+      },
+      {
+        "label": "Events & Archive",
+        "path": "events/"
+      },
+      {
+        "label": "White Bird Literary Archive",
+        "path": "white-bird/"
+      },
+      {
+        "label": "Community Digest",
+        "path": "digest/"
+      }
     ],
     "linksInvolved": [
-      { "label": "Become a Member", "path": "donate/#membership" },
-      { "label": "Donate & 3 Charity Funds", "path": "donate/#funds" },
-      { "label": "Volunteer With Us", "path": "volunteer/" },
-      { "label": "Contact & Support", "path": "contact/" }
+      {
+        "label": "Become a Member",
+        "path": "donate/#membership"
+      },
+      {
+        "label": "Donate & 3 Charity Funds",
+        "path": "donate/#funds"
+      },
+      {
+        "label": "Volunteer With Us",
+        "path": "volunteer/"
+      },
+      {
+        "label": "Contact & Support",
+        "path": "contact/"
+      }
     ],
     "linksGovernance": [
-      { "label": "Constitution & Charitable Objects", "path": "governance/#objects" },
-      { "label": "Public Benefit Statement", "path": "governance/#public-benefit" },
-      { "label": "Safeguarding & Policies", "path": "governance/#policies" },
-      { "label": "Ethical Fundraising & Gift Aid", "path": "governance/#legal-notices" }
+      {
+        "label": "Constitution & Charitable Objects",
+        "path": "governance/#objects"
+      },
+      {
+        "label": "Public Benefit Statement",
+        "path": "governance/#public-benefit"
+      },
+      {
+        "label": "Safeguarding & Policies",
+        "path": "governance/#policies"
+      },
+      {
+        "label": "Ethical Fundraising & Gift Aid",
+        "path": "governance/#legal-notices"
+      }
     ],
     "legalBandTitle": "Legal Information, Charity Registration & Governance",
     "legalBandItems": [
@@ -233,13 +470,28 @@
     "heroEyebrow": "Cambridge, United Kingdom | Charity under registration",
     "heroTitle": "Ukrainian Heritage, Art & Music Centre - Ukrainian HAM",
     "heroLead": "We support Ukraine and Ukrainians in Cambridge and Cambridgeshire in rebuilding their lives, keeping their cultural heritage alive, and building bridges between Ukrainian and British traditions.",
-    "heroPrimary": { "label": "Support Our Work", "path": "donate/#funds" },
-    "heroSecondary": { "label": "Upcoming Events", "path": "events/" },
+    "heroPrimary": {
+      "label": "Support Our Work",
+      "path": "donate/#funds"
+    },
+    "heroSecondary": {
+      "label": "Upcoming Events",
+      "path": "events/"
+    },
     "heroPhotoAlt": "Ukrainian flag flying in daylight beside the historic stonework of King's College Chapel in Cambridge",
     "trustItems": [
-      { "label": "Cambridge & Cambridgeshire", "value": "Active community, cultural & aid programmes since November 2022" },
-      { "label": "16 Real Projects", "value": "Language courses, concerts, literary salons, youth & senior initiatives" },
-      { "label": "Open to Everyone", "value": "Welcoming Ukrainian families, British neighbours, artists & volunteers" }
+      {
+        "label": "Cambridge & Cambridgeshire",
+        "value": "Active community, cultural & aid programmes since November 2022"
+      },
+      {
+        "label": "16 Real Projects",
+        "value": "Language courses, concerts, literary salons, youth & senior initiatives"
+      },
+      {
+        "label": "Open to Everyone",
+        "value": "Welcoming Ukrainian families, British neighbours, artists & volunteers"
+      }
     ],
     "welcomeEyebrow": "Four clear pathways",
     "welcomeTitle": "How Can We Welcome You?",
@@ -283,7 +535,12 @@
     "projectsTitle": "Proven Track Record: 16 Projects Since 2022",
     "projectsLead": "From England's first in-person Ukrainian language course for British adults to IT classes for seniors and aid for children in Ukraine.",
     "projectsAllLabel": "Explore all 16 projects",
-    "featuredProjectIds": ["coffeehouse", "children-of-heroes", "concerts", "charity-aid"],
+    "featuredProjectIds": [
+      "coffeehouse",
+      "children-of-heroes",
+      "concerts",
+      "charity-aid"
+    ],
     "spotlightEyebrow": "Community voices",
     "spotlightTitle": "Publications and Literary Heritage",
     "spotlightLead": "Two community-driven cultural initiatives preserving Ukrainian voices across Cambridgeshire and the wider United Kingdom.",
@@ -831,29 +1088,47 @@
     "lead": "Born within our Historical - Literary CoffeeShop, the White Bird competition celebrates contemporary Ukrainian prose and poetry written across the United Kingdom.",
     "overviewTitle": "About the Project",
     "overviewBody": [
-      "Initiated and led by Vitalii Rozhdaiev, the first season of White Bird ran from January to August 2026 as part of the Ukrainian Historical - Literary CoffeeShop in Cambridge.",
-      "This page serves as the permanent home for the 2026 digital library of competition works, our editorial preparation toward the first Ukrainian-language literary almanac published in the United Kingdom, and announcements for White Bird 2027."
+      "Initiated and led by Ukrainian writer Vitalii Rozhdaiev, the first season of the White Bird (Bilyi Ptakh) Ukrainian-language Literary Competition ran from 10 January to 24 August 2026 within the Ukrainian Historical-Literary CoffeeShop in Cambridge, uniting Ukrainian authors across the United Kingdom.",
+      "Throughout 2026, the programme hosted five literary theory masterclasses, creative meetings with the five accomplished Ukrainian writers and poets serving on the Selection Committee, and a visiting session at Ukrainian House in London on 11 June 2026.",
+      "The digital Almanac on this page will preserve works by all participants who submitted to the 2026 competition, while the printed First UK Ukrainian Literary Almanac \"White Bird\" (currently being prepared for print by Chief Editor Vitalii Rozhdaiev) features the curated selection chosen by the Selection Committee."
     ],
     "imageAlt": "Official yellow-and-blue circular emblem of the White Bird (Bilyi Ptakh) Ukrainian Literary Competition by Ukrainian HAM",
     "pillarsTitle": "Three Stages of the Literary Archive",
     "pillars": [
       {
-        "title": "2026 Competition Archive",
-        "text": "A dedicated digital reading library preserving selected poems, essays, and short stories from the January-August 2026 competition. Works are being curated with author permissions for publication here."
+        "title": "Digital Almanac & Works Library (All 2026 Participants)",
+        "text": "An open digital reading room preserving poems, essays, and short stories from every author who submitted to the 10 January - 24 August 2026 competition, edited for publication by Chief Editor Vitalii Rozhdaiev."
       },
       {
-        "title": "First UK Ukrainian Almanac",
-        "text": "Selected competition works are being edited into a printed and digital Ukrainian-language literary almanac in the United Kingdom."
+        "title": "Printed First UK Ukrainian Literary Almanac",
+        "text": "A curated printed edition featuring the works chosen by the 5-member Selection Committee, currently in editorial preparation for publication in the United Kingdom."
       },
       {
         "title": "White Bird 2027 Season",
-        "text": "Authors, poets, readers, and literary volunteers across the UK are invited to express interest in joining the 2027 season."
+        "text": "Authors, poets, readers, and literary volunteers across the UK are invited to express interest in joining the next season and upcoming literary workshops."
       }
     ],
     "ctaEyebrow": "Open call 2027",
     "ctaTitle": "Submit a Work or Join White Bird 2027",
     "ctaText": "Write to ukrhamcentre@gmail.com with the subject 'White Bird' or use our contact form to share your manuscript or join the editorial volunteers.",
-    "ctaBtn": "Contact the White Bird Team"
+    "ctaBtn": "Contact the White Bird Team",
+    "committeeTitle": "Selection & Editorial Committee",
+    "committeeLead": "Led by Chief Editor Vitalii Rozhdaiev alongside five accomplished Ukrainian writers and poets who mentored participants and evaluated the 2026 competition submissions.",
+    "committeeNote": "Full photographs and biographies for all five Selection Committee members are currently being finalised and published here.",
+    "committeeMembers": [
+      {
+        "name": "Vitalii Rozhdaiev",
+        "role": "Contest Founder, Head of the Ukrainian Historical-Literary CoffeeShop & Chief Editor of the Almanac",
+        "credentials": "Ukrainian writer who initiated White Bird, delivered five literary theory masterclasses, and assembled the five-member Selection Committee."
+      }
+    ],
+    "libraryTitle": "Digital Works Library (2026)",
+    "libraryLead": "The complete online edition of the White Bird Almanac will feature every participant who submitted to the 10 January - 24 August 2026 competition.",
+    "libraryEmptyTitle": "Manuscripts Under Final Editorial Preparation",
+    "libraryEmptyBody": "Chief Editor Vitalii Rozhdaiev is completing editorial preparation of the 2026 contest submissions. Participants' poems, essays, and short stories will be published in this library as each edited batch arrives.",
+    "works": [
+
+    ]
   },
   "digest": {
     "metaTitle": "Community Digest | Ukrainian HAM",
@@ -948,11 +1223,26 @@
     "onboardingEyebrow": "Clear onboarding",
     "onboardingTitle": "Simple 5-Step Volunteer Journey",
     "steps": [
-      { "title": "Apply", "text": "Send a short note via our contact form or email ukrhamcentre@gmail.com." },
-      { "title": "Intro Chat", "text": "An informal conversation about your interests, skills, and availability." },
-      { "title": "Checks", "text": "Basic safeguarding alignment (and DBS check if working with children or vulnerable adults)." },
-      { "title": "Induction", "text": "Meet the organisers, learn how our venues work, and choose your first event." },
-      { "title": "Start", "text": "Join the team, make lasting friends, and request a UK reference letter after 3-6 months." }
+      {
+        "title": "Apply",
+        "text": "Send a short note via our contact form or email ukrhamcentre@gmail.com."
+      },
+      {
+        "title": "Intro Chat",
+        "text": "An informal conversation about your interests, skills, and availability."
+      },
+      {
+        "title": "Checks",
+        "text": "Basic safeguarding alignment (and DBS check if working with children or vulnerable adults)."
+      },
+      {
+        "title": "Induction",
+        "text": "Meet the organisers, learn how our venues work, and choose your first event."
+      },
+      {
+        "title": "Start",
+        "text": "Join the team, make lasting friends, and request a UK reference letter after 3-6 months."
+      }
     ],
     "supportBoxTitle": "How We Support Our Volunteers",
     "supportBoxText": "We value every volunteer's time and career journey. Active volunteers can request UK reference letters for employment or study after 3-6 months of regular contribution, and reasonable pre-agreed event expenses are covered in line with our Expense Form process.",
@@ -1035,12 +1325,30 @@
     "formTitle": "Send a Message",
     "routeLabel": "How can we help?",
     "routes": [
-      { "value": "Community Support", "label": "Get Community Support / Integration Help" },
-      { "value": "Membership", "label": "Become a Ukrainian HAM Member" },
-      { "value": "Volunteer or Artist", "label": "Volunteer or Propose an Art / Music Project" },
-      { "value": "Donation or Charity Aid", "label": "Donations, City of Goodness or Bank Details" },
-      { "value": "Community Digest / White Bird", "label": "Community Digest Article or White Bird Literary Submission" },
-      { "value": "Partnership or Governance", "label": "Local Partnership, Governance Document Request or Press" }
+      {
+        "value": "Community Support",
+        "label": "Get Community Support / Integration Help"
+      },
+      {
+        "value": "Membership",
+        "label": "Become a Ukrainian HAM Member"
+      },
+      {
+        "value": "Volunteer or Artist",
+        "label": "Volunteer or Propose an Art / Music Project"
+      },
+      {
+        "value": "Donation or Charity Aid",
+        "label": "Donations, City of Goodness or Bank Details"
+      },
+      {
+        "value": "Community Digest / White Bird",
+        "label": "Community Digest Article or White Bird Literary Submission"
+      },
+      {
+        "value": "Partnership or Governance",
+        "label": "Local Partnership, Governance Document Request or Press"
+      }
     ],
     "nameLabel": "Your full name",
     "emailLabel": "Your email address",
@@ -1182,7 +1490,7 @@
       "attendance": "Participants / Reach"
     },
     "entriesTitle": "Documented Milestones",
-    "entriesLead": "Each archive record pairs verified dates, venues, and participation context with original community recordings, photographs, and commendations.",
+    "entriesLead": "Each archive record pairs verified dates, venues, and participation context with documentary videos, photographs, commendations, and press coverage.",
     "entries": [
       {
         "id": "downing-site-church-feb-2023",
@@ -1256,11 +1564,96 @@
             "caption": "Official Certificate of Commendation awarded to the Ukrainian Community in Cambridge (London, December 2024)"
           }
         ]
+      },
+      {
+        "id": "children-heroes-cambridge-dec-2024",
+        "date": "19 December 2024",
+        "venue": "Central Cambridge, UK",
+        "attendance": "Children of Ukrainian Heroes & Ukrainian HAM hosts (Ukrainian Children SOS)",
+        "title": "Hosting Children of Ukrainian Heroes in Cambridge",
+        "summary": "Cambridge is a wonderful city not only for its historic beauty and renowned universities, but also for the warm-hearted people of the Ukrainian diaspora who hospitably welcomed Children of Ukrainian Heroes.\n\nIn the heart of Cambridge, Ukrainian Heritage, Art & Music Centre (Ukrainian HAM) welcomed the children and their accompanying teachers with a home-cooked lunch, heartfelt gifts, and a guided tour of historic Cambridge, creating an unforgettable day together (shared by Ukrainian Children SOS).",
+        "mediaLayout": "fb-portrait",
+        "media": [
+          {
+            "type": "fb-video",
+            "url": "https://www.facebook.com/100083322251720/videos/1543540083154135/",
+            "shareUrl": "https://www.facebook.com/share/v/1NcKDDsmQ7/?mibextid=wwXIfr",
+            "aspect": "portrait",
+            "poster": "proj-children-heroes.jpg",
+            "posterAlt": "Ukrainian children, teenagers, and community hosts smiling beneath a festive greenery arch in Cambridge",
+            "caption": "Video shared by Ukrainian Children SOS thanking Ukrainian HAM for welcoming Children of Ukrainian Heroes in Cambridge (19 December 2024)"
+          }
+        ]
+      },
+      {
+        "id": "white-bird-london-session-jun-2026",
+        "date": "11 June 2026",
+        "venue": "Ukrainian House, London, UK",
+        "attendance": "London & Cambridge Ukrainian communities, Vitalii Rozhdaiev",
+        "title": "White Bird 2026: Visiting Session of the Ukrainian Historical-Literary CoffeeShop in London",
+        "summary": "At the invitation of the Ukrainian community in London, a visiting session of the Ukrainian Historical-Literary CoffeeShop took place at Ukrainian House in London on 11 June 2026. Founded by Ukrainian Heritage, Art & Music Centre (Ukrainian HAM) in 2023, the project launched in the welcoming hall of St Andrew's Baptist Church in central Cambridge and held twelve historical and literary sessions (two major presentations each) throughout 2023-2024.\n\nAfter a pause, literary gatherings resumed in January 2026 in a new format as the White Bird (Bilyi Ptakh) Ukrainian-language Literary Competition uniting Ukrainians across the United Kingdom. Initiated and led by Ukrainian writer Vitalii Rozhdaiev, the competition delivered five literary theory masterclasses, invited five accomplished Ukrainian writers and poets to the Selection Committee, and organised creative meetings throughout 2026.\n\nHaving gathered competition submissions, White Bird is now preparing the First UK Ukrainian Literary Almanac \"White Bird\". With deep gratitude to Vitalii Rozhdaiev and to the organisers of the London gathering for strengthening the fellowship between the Ukrainian communities of London and Cambridge, we share an excerpt from his address in London on 11 June 2026.",
+        "mediaLayout": "fb-portrait",
+        "media": [
+          {
+            "type": "fb-video",
+            "url": "https://www.facebook.com/61550665142578/videos/975749312160872/",
+            "shareUrl": "https://www.facebook.com/share/v/1JVxPiD3XS/?mibextid=wwXIfr",
+            "aspect": "portrait",
+            "poster": "proj-white-bird.jpg",
+            "posterAlt": "Official yellow-and-blue circular emblem of the White Bird (Bilyi Ptakh) Ukrainian Literary Competition",
+            "caption": "Excerpt from Vitalii Rozhdaiev's address at the visiting session at Ukrainian House in London (11 June 2026)"
+          }
+        ]
+      },
+      {
+        "id": "mandrivka-first-day-aug-2026",
+        "date": "3 August 2026",
+        "venue": "Cambridge Central Library, UK",
+        "attendance": "British adult learners & Ukrainian CELTA-methodology teachers",
+        "title": "First Day of the \"Mandrivka\" Ukrainian Language & Culture Short Intensive",
+        "summary": "The First Day of the Short Intensive of Ukrainian Language and Culture course \"Mandrivka\" created by Ukrainian professionals and built up on the main principles and methodology of CELTA - Cambridge English Learning Tutorials - was passed successfully.\n\nHow to introduce yourself in Ukrainian after 1.5 hours of learning the Ukrainian alphabet - unbelievably!",
+        "mediaLayout": "fb-landscape",
+        "media": [
+          {
+            "type": "fb-video",
+            "url": "https://www.facebook.com/61550665142578/videos/1614834096927809/",
+            "shareUrl": "https://www.facebook.com/share/v/1Ky9X1tNDJ/?mibextid=wwXIfr",
+            "aspect": "landscape",
+            "poster": "proj-mandrivka-3day.jpg",
+            "posterAlt": "Poster for Free Ukrainian Classes Mandrivka (3-5 August 2026 at Cambridge Central Library) featuring Cossack Mamai and motanka dolls",
+            "caption": "Day 1 classroom video from the Mandrivka Ukrainian Language & Culture intensive for Britons (3 August 2026)"
+          }
+        ]
+      },
+      {
+        "id": "independence-day-35-aug-2026",
+        "date": "24 August 2026",
+        "venue": "Cambridge, UK",
+        "attendance": "Cambridge Ukrainian & British community rally participants",
+        "title": "Closing of the Rally for Ukraine's 35th Independence Anniversary: \"My Ukraine\"",
+        "summary": "Closing performance of the community rally dedicated to the 35th Anniversary of the Independence of Ukraine on 24 August 2026.\n\n\"My Ukraine\" («Моя Україна») performed by Olesia Shkafarak.",
+        "mediaLayout": "fb-portrait",
+        "media": [
+          {
+            "type": "fb-video",
+            "url": "https://www.facebook.com/reel/1077131414763378/",
+            "shareUrl": "https://www.facebook.com/share/v/1D4ZDU6iuE/?mibextid=wwXIfr",
+            "aspect": "portrait",
+            "poster": "proj-concerts.jpg",
+            "posterAlt": "Concert poster featuring vocalist Olesia Shkafarak with Ukrainian HAM in Cambridge",
+            "caption": "Olesia Shkafarak performing \"My Ukraine\" at the closing of the 35th Independence Anniversary rally (24 August 2026)"
+          }
+        ]
       }
     ],
     "archiveNoteTitle": "Ongoing Historical Archive (2022 - 2026)",
-    "archiveNoteBody": "Our archive is continuously expanding as we catalogue photographs, concert recordings, attendance records, and community milestones from November 2022 onward in support of public transparency and UK Charity Commission registration.",
+    "archiveNoteBody": "Our History continues to grow with documentary videos, short event notes, archival photographs, and press articles from Cambridge Independent documenting our community activity since November 2022.",
     "archiveCtaPrimary": "View Governance & Objects",
-    "archiveCtaSecondary": "Explore All 16 Projects"
+    "archiveCtaSecondary": "Explore All 16 Projects",
+    "videoUi": {
+      "playBtn": "Play Facebook Video",
+      "openLink": "Open on Facebook",
+      "privacyNote": "Clicking Play loads the embedded video player from Facebook."
+    }
   }
 }
