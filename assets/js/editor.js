@@ -1,12 +1,10 @@
 /* ==========================================================================
-   Ukrainian HAM (Cambridge, UK) - In-Site Visual Editor Mode
-   Password-protected via quiet footer button (salted SHA-256 verification).
-   Keeps the exact same site design while enabling clean inline editing ONLY
-   on changeable content bits across all 13 bilingual pages (26 HTML routes).
-   Features: <= 3-click daily workflows, side-by-side UA | EN editing,
-   auto-compressed photo uploads (<=1600px, <=250KB, EXIF stripped),
-   1-click Undo & Revision History, ContentFirewall, Charity Guardrail,
-   Contact Enquiries inbox, interactive 60-second Help, and 1-click JSON export.
+   Ukrainian HAM (Cambridge, UK) - In-Site Visual Editor Mode v2 (Christmas)
+   Salted SHA-256 password gate via quiet footer button.
+   Updates only inner .container nodes so snowfall (z-index: 0), 3D sleigh
+   corridor (z-index: 1), and 3D Santa hats (z-index: 3) stay 100% alive.
+   Full UA/EN UI parity, single-row mobile bar, aligned 2-col forms,
+   complete inline coverage across all 13 bilingual page pairs.
    ========================================================================== */
 
 (function () {
@@ -29,13 +27,13 @@
 
   var editorActive = false;
   var guardrailUnlocked = false;
-  var uiLang = 'uk';
+  var uiLang = 'en';
   var dirtyForm = false;
   var wrongAttempts = 0;
   var lockUntil = 0;
 
-  var baseData = null; // { en, uk }
-  var storeState = null; // { en, uk, photos: {}, revisions: [], enquiries: [], updatedAt }
+  var baseData = null;
+  var storeState = null;
   var uiRoot = null;
   var barEl = null;
   var toastEl = null;
@@ -43,7 +41,7 @@
   var activeBackdrop = null;
 
   // --------------------------------------------------------------------------
-  // Minimal Pure-JS SHA-256 Fallback (works on HTTPS, localhost, and file://)
+  // Pure-JS SHA-256 Fallback + SubtleCrypto
   // --------------------------------------------------------------------------
   function sha256Fallback(ascii) {
     function rightRotate(v, amount) {
@@ -131,7 +129,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // IndexedDB Persistence Layer (Handles Compressed Photos + Bilingual JSON)
+  // IndexedDB Persistence
   // --------------------------------------------------------------------------
   function openDb() {
     return new Promise(function (resolve, reject) {
@@ -146,12 +144,8 @@
           db.createObjectStore(DB_STORE);
         }
       };
-      req.onsuccess = function () {
-        resolve(req.result);
-      };
-      req.onerror = function () {
-        reject(req.error || new Error('DB open failed'));
-      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error('DB open failed')); };
     });
   }
 
@@ -161,17 +155,11 @@
         return new Promise(function (resolve, reject) {
           var tx = db.transaction(DB_STORE, 'readonly');
           var req = tx.objectStore(DB_STORE).get(key);
-          req.onsuccess = function () {
-            resolve(req.result || null);
-          };
-          req.onerror = function () {
-            reject(req.error);
-          };
+          req.onsuccess = function () { resolve(req.result || null); };
+          req.onerror = function () { reject(req.error); };
         });
       })
-      .catch(function () {
-        return null;
-      });
+      .catch(function () { return null; });
   }
 
   function dbSet(key, val) {
@@ -180,17 +168,11 @@
         return new Promise(function (resolve, reject) {
           var tx = db.transaction(DB_STORE, 'readwrite');
           tx.objectStore(DB_STORE).put(val, key);
-          tx.oncomplete = function () {
-            resolve(true);
-          };
-          tx.onerror = function () {
-            reject(tx.error);
-          };
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { reject(tx.error); };
         });
       })
-      .catch(function () {
-        return false;
-      });
+      .catch(function () { return false; });
   }
 
   function dbClearAll() {
@@ -199,31 +181,27 @@
         return new Promise(function (resolve) {
           var tx = db.transaction(DB_STORE, 'readwrite');
           tx.objectStore(DB_STORE).clear();
-          tx.oncomplete = function () {
-            resolve(true);
-          };
-          tx.onerror = function () {
-            resolve(false);
-          };
+          tx.oncomplete = function () { resolve(true); };
+          tx.onerror = function () { resolve(false); };
         });
       })
-      .catch(function () {
-        return false;
-      });
+      .catch(function () { return false; });
   }
 
   // --------------------------------------------------------------------------
-  // Bilingual UI Dictionary (UK & EN, zero em/en-dashes, warm plain language)
+  // Complete Bilingual UI Dictionary (100% UK and 100% EN, Zero Mixed Labels)
   // --------------------------------------------------------------------------
   var STRINGS = {
     uk: {
       mode_badge: 'Режим редагування',
+      menu_mob: 'Меню ▾',
       nav_overview: 'Огляд',
       nav_add_event: '+ Подія',
       nav_projects: 'Проєкти і Дайджест',
       nav_pages: 'Сторінки і фото',
       nav_enquiries: 'Заявки',
       btn_help: '? Довідка',
+      btn_help_short: '?',
       btn_exit: 'Вийти',
       login_title: 'Вхід у режим редагування',
       login_lead: 'Введіть пароль, щоб редагувати події, проєкти, фото та тексти прямо на сторінках сайту.',
@@ -235,12 +213,16 @@
       btn_save: 'Зберегти зміни',
       btn_publish_event: 'Опублікувати подію',
       btn_cancel: 'Скасувати',
-      btn_close: 'Закрити',
+      btn_close: '✕ Закрити',
       btn_undo: 'Скасувати цю зміну (Відкат)',
-      btn_copy_ua: 'Скопіювати з UA',
+      btn_copy_ua: 'З UA ->',
       btn_edit: 'Редагувати',
       btn_edit_text: 'Редагувати текст (UA | EN)',
+      btn_edit_section: 'Редагувати блок',
+      btn_edit_direct: 'Редагувати прямі контакти',
       btn_replace_photo: 'Замінити фото',
+      btn_photo_short: 'Фото',
+      btn_open_page: 'Перейти на сторінку ->',
       btn_add_project: '+ Додати проєкт',
       btn_add_event: '+ Додати подію',
       btn_add_person: '+ Додати учасника',
@@ -249,10 +231,14 @@
       btn_add_stage: '+ Додати етап',
       btn_add_role: '+ Додати роль',
       btn_add_faq: '+ Додати питання',
+      btn_add_card: '+ Додати картку',
+      btn_add_fund: '+ Додати фонд',
+      btn_add_object: '+ Додати мету',
+      btn_add_policy: '+ Додати політику',
       btn_archive: 'В архів',
       btn_restore: 'У майбутні',
       btn_home_on: 'На головній ✓',
-      btn_home_off: 'На головну',
+      btn_home_off: 'Показати на головній',
       btn_hide: 'Приховати',
       btn_show: 'Показати',
       btn_delete: 'Видалити',
@@ -261,60 +247,129 @@
       undo_toast: 'Попередню версію відновлено.',
       guardrail_locked: 'Захищено (Charity Guardrail): розблокувати для правок',
       guardrail_confirm: 'Цей блок містить юридичні або благодійні дані (Donate, Governance, Рада опікунів, Контакти). Розблокувати редагування на цю сесію?',
-      guardrail_unlocked_msg: 'Редагування захищених благодійних розділів розблоковано на цю сесію.',
-      en_missing_warn: 'Англійську версію ще не заповнено. Можна зберегти або натиснути «Скопіювати з UA».',
+      guardrail_unlocked_msg: 'Захищені благодійні розділи розблоковано на цю сесію.',
       unsaved_confirm: 'У вас є незбережені зміни. Закрити без збереження?',
       overview_title: 'Швидкі дії редактора',
-      overview_lead: 'Редагуйте будь-який блок прямо на сторінці або скористайтеся швидкими кнопками нижче. Будь-яку помилку можна скасувати в 1 клік.',
+      overview_lead: 'Редагуйте будь-який блок прямо на сторінці або оберіть швидку дію нижче. Будь-яку помилку можна скасувати в 1 клік.',
       stat_upcoming: 'Майбутніх подій',
       stat_projects: 'Активних проєктів',
       stat_enquiries: 'Нових заявок',
       stat_revisions: 'Збережених версій',
-      qa_event_t: '+ Додати подію',
-      qa_event_d: 'Нова зустріч, концерт чи курс за 60 секунд',
+      qa_event_t: '+ Додати подію за 60 секунд',
+      qa_event_d: 'Нова зустріч, концерт чи курс із автокнопкою календаря (.ics)',
       qa_photo_t: 'Замінити фото',
-      qa_photo_d: 'Сітка всіх фото цієї сторінки (автостиснення)',
-      qa_page_t: 'Редагувати цю сторінку',
+      qa_photo_d: 'Сітка всіх фото цієї сторінки (автостиснення <=250 КБ)',
+      qa_page_t: 'Редагувати сторінку',
       qa_page_d: 'Тексти UA і EN пліч-о-пліч на одному екрані',
       qa_proj_t: 'Проєкти / Історія / Дайджест',
       qa_proj_d: '16 проєктів, Наша історія, Дайджест і «Білий Птах»',
-      qa_enq_t: 'Нові заявки',
-      qa_enq_d: 'Повідомлення з форми контактів на сайті',
+      qa_enq_t: 'Заявки з сайту',
+      qa_enq_d: 'Повідомлення з форми контактів',
       tools_title: 'Історія версій та резервна копія',
+      persistence_note: 'Усі правки миттєво зберігаються у цьому браузері для EN та UA. Щоб опублікувати їх для всіх відвідувачів світу, збережіть JSON-бекап і передайте адміністратору.',
       btn_revisions: 'Історія змін і відкат',
       btn_export: 'Зберегти JSON-бекап',
       btn_import: 'Завантажити JSON-бекап',
-      btn_reset: 'Скинути до початкового сайту',
+      danger_title: 'Скидання локальних змін',
+      danger_desc: 'Повернути початкову опубліковану версію сайту та очистити локальні правки.',
+      btn_reset: 'Скинути до оригіналу',
       reset_confirm: 'Скинути всі локальні правки і повернути початкову опубліковану версію сайту?',
       export_done: 'Резервну копію JSON завантажено.',
       import_done: 'Резервну копію JSON застосовано до сайту.',
       import_err: 'Невірний формат файлу JSON.',
+      select_page_lbl: 'Сторінка для редагування',
       enq_all: 'Усі',
       enq_new: 'Нові',
       enq_progress: 'В роботі',
-      enq_closed: 'Закриті',
+      enq_closed: 'Опрацьовані',
       enq_mark_done: 'Опрацьовано',
       enq_mark_prog: 'В роботу',
       enq_empty: 'За обраним фільтром заявок поки немає. Коли відвідувач надішле форму на сторінці «Контакти», заявка з\'явиться тут.',
+      no_revs: 'Поки що немає збережених версій для відкату.',
       help_title: 'Довідка за 60 секунд',
       help_search: 'Пошук (наприклад: фото, подія, відкат, архів, бекап)...',
       tip_photo: 'Можна завантажувати великі фото з телефону (8-12 МБ): браузер автоматично стисне їх до <=1600px та <=250 КБ і оновить на UA та EN.',
       tip_ics: 'Дата автоматично створює робочу кнопку «Додати в календар (.ics)» і посилання Google Calendar.',
       fw_cohesion: 'Заблоковано правилом Charity Commission: замініть заборонене формулювання на "community development".',
       fw_opsec: 'Заблоковано правилом приватності: не публікуйте особистий телефон, домашній індекс або банківський код. Використовуйте лише ukrhamcentre@gmail.com і Cambridge, United Kingdom.',
+      // Form Field Labels (100% Ukrainian)
+      lbl_title_uk: 'Назва (UA)',
+      lbl_title_en: 'Назва (EN)',
+      lbl_start_dt: 'Дата і час початку',
+      lbl_end_dt: 'Час завершення (необов\'язково)',
+      lbl_venue_uk: 'Місце проведення (UA)',
+      lbl_venue_en: 'Місце проведення (EN)',
+      ph_venue_uk: 'Центральна бібліотека Кембриджа',
+      ph_venue_en: 'Cambridge Central Library',
+      lbl_summary_uk: 'Короткий опис (UA)',
+      lbl_summary_en: 'Короткий опис (EN)',
+      lbl_photo_opt: 'Фото (необов\'язково)',
+      lbl_portrait_opt: 'Портрет (необов\'язково)',
+      lbl_period_uk: 'Період / місце (UA)',
+      lbl_period_en: 'Період / місце (EN)',
+      ph_period_uk: '2026 - дотепер',
+      ph_period_en: '2026 - present',
+      lbl_short_uk: 'Короткий текст для головної (UA)',
+      lbl_short_en: 'Короткий текст для головної (EN)',
+      lbl_body_uk: 'Повний опис (UA)',
+      lbl_body_en: 'Повний опис (EN)',
+      lbl_bullets_uk: 'Пункти списку (по 1 на рядок, UA)',
+      lbl_bullets_en: 'Пункти списку (по 1 на рядок, EN)',
+      lbl_paragraphs_uk: 'Абзаци тексту (порожній рядок між абзацами, UA)',
+      lbl_paragraphs_en: 'Абзаци тексту (порожній рядок між абзацами, EN)',
+      lbl_name_uk: 'Ім\'я (UA)',
+      lbl_name_en: 'Ім\'я (EN)',
+      lbl_role_uk: 'Роль (UA)',
+      lbl_role_en: 'Роль (EN)',
+      lbl_creds_uk: 'Фах / регалії (UA, необов\'язково)',
+      lbl_creds_en: 'Фах / регалії (EN, необов\'язково)',
+      lbl_date_uk: 'Дата (UA)',
+      lbl_date_en: 'Дата (EN)',
+      lbl_att_uk: 'Учасники / охоплення (UA)',
+      lbl_att_en: 'Учасники / охоплення (EN)',
+      lbl_hours_uk: 'Графік / години (UA)',
+      lbl_hours_en: 'Графік / години (EN)',
+      lbl_q_uk: 'Питання (UA)',
+      lbl_q_en: 'Питання (EN)',
+      lbl_a_uk: 'Відповідь (UA)',
+      lbl_a_en: 'Відповідь (EN)',
+      lbl_link_uk: 'Текст посилання (UA)',
+      lbl_link_en: 'Текст посилання (EN)',
+      lbl_btn1_uk: 'Головна кнопка (UA)',
+      lbl_btn1_en: 'Головна кнопка (EN)',
+      lbl_btn2_uk: 'Друга кнопка (UA)',
+      lbl_btn2_en: 'Друга кнопка (EN)',
+      lbl_type_uk: 'Категорія / тип (UA)',
+      lbl_type_en: 'Категорія / тип (EN)',
+      lbl_status_uk: 'Статус документа (UA)',
+      lbl_status_en: 'Статус документа (EN)',
+      lbl_email_pub: 'Публічна ел. пошта (UA & EN)',
+      lbl_loc_uk: 'Публічна локація (UA)',
+      lbl_loc_en: 'Публічна локація (EN)',
+      lbl_legal_uk: 'Офіційна назва (UA)',
+      lbl_legal_en: 'Офіційна назва (EN)',
+      lbl_reg_uk: 'Статус реєстрації (UA)',
+      lbl_reg_en: 'Статус реєстрації (EN)',
+      lbl_alt_uk: 'Опис фото (UA, необов\'язково)',
+      lbl_alt_en: 'Опис фото (EN, необов\'язково)',
+      lbl_select_photo_first: 'Спершу оберіть файл фото.',
+      tab_projects: '16 Проєктів',
+      tab_history: 'Наша історія',
+      tab_digest: 'Дайджест',
+      tab_white_bird: 'Білий Птах',
       help_guides: [
         {
           title: 'Як додати нову подію за 60 секунд (3 кліки)',
           steps: [
             'Натисніть «+ Подія» у верхній панелі редактора або «+ Додати подію» на сторінці Подій.',
-            'Заповніть 5 простих полів: Назва (UA/EN), Дата і час, Місце (UA/EN), Короткий опис (UA/EN) і за бажанням фото.',
+            'Заповніть прості поля: Назва (UA/EN), Дата і час, Місце (UA/EN), Короткий опис (UA/EN) і за бажанням фото.',
             'Натисніть «Опублікувати подію». Кнопка календаря (.ics) та обидві мовні версії оновляться миттєво.'
           ]
         },
         {
           title: 'Як перенести минулу подію в архів (2 кліки)',
           steps: [
-            'Відкрийте сторінку «Події» на сайті з увімкненим режимом редагування.',
+            'Відкрийте сторінку «Події» з увімкненим режимом редагування.',
             'Під потрібною карткою натисніть кнопку «В архів». Подія переїде до нижнього блоку без видалення.'
           ]
         },
@@ -322,33 +377,35 @@
           title: 'Як замінити будь-яке фото з телефону чи ПК',
           steps: [
             'Натисніть кнопку «Замінити фото» прямо на потрібній світлині (або відкрийте «Сторінки і фото» у верхній панелі).',
-            'Оберіть файл JPEG/PNG/WebP. Система сама зменшить фото до <=1600px і <=250 КБ без метаданих та оновить UA і EN версії.'
+            'Оберіть файл JPEG/PNG/WebP. Система сама стисне фото до <=1600px і <=250 КБ без метаданих та оновить UA і EN версії.'
           ]
         },
         {
           title: 'Як скасувати помилкову зміну в 1 клік',
           steps: [
             'Після кожного збереження внизу з\'являється зелена смуга з кнопкою «Скасувати цю зміну (Відкат)».',
-            'Також у меню «Огляд -> Історія змін і відкат» зберігається до 40 попередніх версій сайту.'
+            'Також у меню «Огляд -> Історія змін і відкат» зберігається до 40 попередніх версій.'
           ]
         },
         {
-          title: 'Як передати зміни розробнику або на інший пристрій',
+          title: 'Як передати зміни на публікацію для всіх відвідувачів',
           steps: [
             'Усі правки миттєво зберігаються у вашому браузері для обох мов (EN та UA).',
-            'Щоб опублікувати їх для всіх відвідувачів світу або перенести на інший ПК, відкрийте «Огляд -> Зберегти JSON-бекап» і передайте файл адміністратору.'
+            'Відкрийте «Огляд -> Зберегти JSON-бекап» і передайте файл адміністратору для глобального оновлення сайту.'
           ]
         }
       ]
     },
     en: {
       mode_badge: 'Editor Mode',
+      menu_mob: 'Menu ▾',
       nav_overview: 'Overview',
       nav_add_event: '+ Event',
       nav_projects: 'Projects & Digest',
       nav_pages: 'Pages & Photos',
       nav_enquiries: 'Enquiries',
       btn_help: '? Help',
+      btn_help_short: '?',
       btn_exit: 'Exit',
       login_title: 'Unlock Site Editor Mode',
       login_lead: 'Enter the admin password to edit events, projects, photographs, and copy right on the site.',
@@ -360,12 +417,16 @@
       btn_save: 'Save changes',
       btn_publish_event: 'Publish Event',
       btn_cancel: 'Cancel',
-      btn_close: 'Close',
+      btn_close: '✕ Close',
       btn_undo: 'Undo this change',
-      btn_copy_ua: 'Copy from UA',
+      btn_copy_ua: 'From UA ->',
       btn_edit: 'Edit',
       btn_edit_text: 'Edit text (UA | EN)',
+      btn_edit_section: 'Edit section',
+      btn_edit_direct: 'Edit direct details',
       btn_replace_photo: 'Replace photo',
+      btn_photo_short: 'Photo',
+      btn_open_page: 'Open page ->',
       btn_add_project: '+ Add Project',
       btn_add_event: '+ Add Event',
       btn_add_person: '+ Add Person',
@@ -374,6 +435,10 @@
       btn_add_stage: '+ Add Stage',
       btn_add_role: '+ Add Role',
       btn_add_faq: '+ Add FAQ',
+      btn_add_card: '+ Add Card',
+      btn_add_fund: '+ Add Fund',
+      btn_add_object: '+ Add Object',
+      btn_add_policy: '+ Add Policy',
       btn_archive: 'Archive',
       btn_restore: 'Restore',
       btn_home_on: 'On Home ✓',
@@ -387,7 +452,6 @@
       guardrail_locked: 'Protected (Charity Guardrail): unlock to edit',
       guardrail_confirm: 'This section contains protected charity or legal wording (Donate, Governance, Trustees, Contact details). Unlock editing for this session?',
       guardrail_unlocked_msg: 'Protected charity sections unlocked for this session.',
-      en_missing_warn: 'English text is still empty. You can still save or click "Copy from UA".',
       unsaved_confirm: 'You have unsaved changes. Close without saving?',
       overview_title: 'Editor Quick Actions',
       overview_lead: 'Click any highlighted block right on the website, or pick a quick action below. Every change can be undone in 1 click.',
@@ -395,44 +459,114 @@
       stat_projects: 'Active projects',
       stat_enquiries: 'New enquiries',
       stat_revisions: 'Saved snapshots',
-      qa_event_t: '+ Add Event',
-      qa_event_d: 'Publish a gathering, concert, or class in 60 seconds',
+      qa_event_t: '+ Add Event in 60 Seconds',
+      qa_event_d: 'Publish a gathering, concert, or class with automatic .ics calendar download',
       qa_photo_t: 'Replace Photo',
-      qa_photo_d: 'Visual grid of every photo on this page (auto-compressed)',
-      qa_page_t: 'Edit This Page',
+      qa_photo_d: 'Visual grid of every photo on this page (auto-compressed <=250 KB)',
+      qa_page_t: 'Edit Page Copy',
       qa_page_d: 'Edit UA and EN copy side by side on one screen',
       qa_proj_t: 'Projects / History / Digest',
       qa_proj_d: '16 projects, Our History, Digest, and White Bird',
-      qa_enq_t: 'New Enquiries',
+      qa_enq_t: 'Site Enquiries',
       qa_enq_d: 'Messages submitted from the Contact form',
       tools_title: 'Revision History & Backup',
+      persistence_note: 'Edits save immediately in this browser across both EN and UA. To publish updates globally for all visitors, export a JSON Backup and send it to your site administrator.',
       btn_revisions: 'Revision History & Undo',
       btn_export: 'Export JSON Backup',
       btn_import: 'Import JSON Backup',
-      btn_reset: 'Reset to Original Site',
+      danger_title: 'Reset local edits',
+      danger_desc: 'Discard all unsynced browser edits and restore the original published site.',
+      btn_reset: 'Reset to Original',
       reset_confirm: 'Discard all local edits and restore the original published website?',
       export_done: 'JSON backup downloaded.',
       import_done: 'JSON backup imported and applied.',
       import_err: 'Invalid JSON backup file.',
+      select_page_lbl: 'Choose page to edit',
       enq_all: 'All',
       enq_new: 'New',
       enq_progress: 'In Progress',
-      enq_closed: 'Closed',
+      enq_closed: 'Done',
       enq_mark_done: 'Mark Handled',
       enq_mark_prog: 'In Progress',
       enq_empty: 'No enquiries match this filter yet. Messages submitted on the Contact page will appear here.',
+      no_revs: 'No saved snapshots yet.',
       help_title: '60-Second Editor Help',
       help_search: 'Search help (e.g. photo, event, undo, archive, backup)...',
       tip_photo: 'Upload phone photos directly (8-12 MB): automatically resized to <=1600px and <=250 KB with EXIF stripped across both EN and UA.',
       tip_ics: 'Automatically powers the "Add to Calendar (.ics)" button and Google Calendar link.',
       fw_cohesion: 'Blocked by UK Charity Commission rule: replace forbidden wording with "community development".',
       fw_opsec: 'Blocked by privacy guard: do not publish personal phone numbers, residential postcodes, or bank sort codes. Use only ukrhamcentre@gmail.com and Cambridge, United Kingdom.',
+      // Form Field Labels (100% English)
+      lbl_title_uk: 'Title (UA)',
+      lbl_title_en: 'Title (EN)',
+      lbl_start_dt: 'Start date & time',
+      lbl_end_dt: 'End time (optional)',
+      lbl_venue_uk: 'Venue (UA)',
+      lbl_venue_en: 'Venue (EN)',
+      ph_venue_uk: 'Центральна бібліотека Кембриджа',
+      ph_venue_en: 'Cambridge Central Library',
+      lbl_summary_uk: 'Short summary (UA)',
+      lbl_summary_en: 'Short summary (EN)',
+      lbl_photo_opt: 'Photo (optional)',
+      lbl_portrait_opt: 'Portrait photo (optional)',
+      lbl_period_uk: 'Period / location (UA)',
+      lbl_period_en: 'Period / location (EN)',
+      ph_period_uk: '2026 - дотепер',
+      ph_period_en: '2026 - present',
+      lbl_short_uk: 'Home card summary (UA)',
+      lbl_short_en: 'Home card summary (EN)',
+      lbl_body_uk: 'Full description (UA)',
+      lbl_body_en: 'Full description (EN)',
+      lbl_bullets_uk: 'Bullet list (1 per line, UA)',
+      lbl_bullets_en: 'Bullet list (1 per line, EN)',
+      lbl_paragraphs_uk: 'Body paragraphs (blank line between paragraphs, UA)',
+      lbl_paragraphs_en: 'Body paragraphs (blank line between paragraphs, EN)',
+      lbl_name_uk: 'Name (UA)',
+      lbl_name_en: 'Name (EN)',
+      lbl_role_uk: 'Role (UA)',
+      lbl_role_en: 'Role (EN)',
+      lbl_creds_uk: 'Credentials (UA, optional)',
+      lbl_creds_en: 'Credentials (EN, optional)',
+      lbl_date_uk: 'Date (UA)',
+      lbl_date_en: 'Date (EN)',
+      lbl_att_uk: 'Participants / reach (UA)',
+      lbl_att_en: 'Participants / reach (EN)',
+      lbl_hours_uk: 'Commitment / hours (UA)',
+      lbl_hours_en: 'Commitment / hours (EN)',
+      lbl_q_uk: 'Question (UA)',
+      lbl_q_en: 'Question (EN)',
+      lbl_a_uk: 'Answer (UA)',
+      lbl_a_en: 'Answer (EN)',
+      lbl_link_uk: 'Link label (UA)',
+      lbl_link_en: 'Link label (EN)',
+      lbl_btn1_uk: 'Primary button (UA)',
+      lbl_btn1_en: 'Primary button (EN)',
+      lbl_btn2_uk: 'Secondary button (UA)',
+      lbl_btn2_en: 'Secondary button (EN)',
+      lbl_type_uk: 'Document type (UA)',
+      lbl_type_en: 'Document type (EN)',
+      lbl_status_uk: 'Status note (UA)',
+      lbl_status_en: 'Status note (EN)',
+      lbl_email_pub: 'Public email (UA & EN)',
+      lbl_loc_uk: 'Public area served (UA)',
+      lbl_loc_en: 'Public area served (EN)',
+      lbl_legal_uk: 'Official legal name (UA)',
+      lbl_legal_en: 'Official legal name (EN)',
+      lbl_reg_uk: 'Registration status (UA)',
+      lbl_reg_en: 'Registration status (EN)',
+      lbl_alt_uk: 'Photo alt text (UA, optional)',
+      lbl_alt_en: 'Photo alt text (EN, optional)',
+      lbl_select_photo_first: 'Please choose a photo file first.',
+      tab_projects: '16 Projects',
+      tab_history: 'Our History',
+      tab_digest: 'Digest',
+      tab_white_bird: 'White Bird',
       help_guides: [
         {
           title: 'How to add an event in 60 seconds (3 clicks)',
           steps: [
             'Click "+ Event" in the top Editor Bar or "+ Add Event" on the Events page.',
-            'Fill in 5 simple fields: Title (UA/EN), Date & Time, Venue (UA/EN), Short Summary (UA/EN), and an optional photo.',
+            'Fill in the fields: Title (UA/EN), Date & Time, Venue (UA/EN), Short Summary (UA/EN), and an optional photo.',
             'Click "Publish Event". The .ics calendar download button and both EN & UA pages update immediately.'
           ]
         },
@@ -458,10 +592,10 @@
           ]
         },
         {
-          title: 'How to share or back up edits across devices',
+          title: 'How to share or publish edits for all visitors',
           steps: [
             'All changes save immediately in your browser across both EN and UA pages.',
-            'To back up or send updates to publish globally for all visitors, open Overview -> Export JSON Backup.'
+            'Open Overview -> Export JSON Backup and send the file to your site administrator to publish globally.'
           ]
         }
       ]
@@ -469,7 +603,7 @@
   };
 
   function tr(key) {
-    var dict = STRINGS[uiLang] || STRINGS.uk;
+    var dict = STRINGS[uiLang] || STRINGS.en;
     return dict[key] !== undefined ? dict[key] : key;
   }
 
@@ -497,8 +631,50 @@
     return (s || fallback || 'item').slice(0, 64);
   }
 
+  function linesToArray(str) {
+    return String(str || '')
+      .split(/\r?\n/)
+      .map(function (s) { return s.trim(); })
+      .filter(Boolean);
+  }
+
+  function paragraphsToArray(str) {
+    return String(str || '')
+      .split(/\r?\n\s*\r?\n/)
+      .map(function (s) { return s.replace(/\r?\n/g, ' ').trim(); })
+      .filter(Boolean);
+  }
+
+  // Aligned 2-column UA | EN input pair builder (zero vertical drift!)
+  function pairRow(opts) {
+    var idUk = opts.id + '_uk';
+    var idEn = opts.id + '_en';
+    var isTa = opts.type === 'textarea';
+    var reqUk = opts.required ? ' required' : '';
+    var phUk = opts.phUk ? ' placeholder="' + esc(opts.phUk) + '"' : '';
+    var phEn = opts.phEn ? ' placeholder="' + esc(opts.phEn) + '"' : '';
+
+    var ctrlUk = isTa
+      ? '<textarea id="' + idUk + '" name="' + opts.nameUk + '"' + reqUk + phUk + '>' + esc(opts.valUk || '') + '</textarea>'
+      : '<input id="' + idUk + '" name="' + opts.nameUk + '" type="text"' + reqUk + phUk + ' value="' + esc(opts.valUk || '') + '">';
+    var ctrlEn = isTa
+      ? '<textarea id="' + idEn + '" name="' + opts.nameEn + '"' + phEn + '>' + esc(opts.valEn || '') + '</textarea>'
+      : '<input id="' + idEn + '" name="' + opts.nameEn + '" type="text"' + phEn + ' value="' + esc(opts.valEn || '') + '">';
+
+    return (
+      '<div class="ham-ed-grid-2">' +
+      '<div class="ham-ed-field">' +
+      '<div class="ham-ed-field__head"><label for="' + idUk + '">' + esc(opts.lblUk) + '</label></div>' +
+      ctrlUk + '</div>' +
+      '<div class="ham-ed-field">' +
+      '<div class="ham-ed-field__head"><label for="' + idEn + '">' + esc(opts.lblEn) + '</label>' +
+      '<button type="button" class="ham-ed-btn ham-ed-btn--copy" data-copy-from="' + idUk + '" data-copy-to="' + idEn + '">' + esc(tr('btn_copy_ua')) + '</button></div>' +
+      ctrlEn + '</div></div>'
+    );
+  }
+
   // --------------------------------------------------------------------------
-  // ContentFirewall (Auto-cleans dashes, blocks Charity Commission & OPSEC leaks)
+  // ContentFirewall
   // --------------------------------------------------------------------------
   var FORBIDDEN_COHESION_RE = new RegExp('(comm' + 'unity|soc' + 'ial)\\s+cohe' + 'sion', 'i');
   var FORBIDDEN_OPSEC_RE = /\+44\s*\(?0?\)?\s*7\d{3}\s*\d{6}|\b07\d{3}\s*\d{6}\b|\bCB1\s*7[A-Z]{2}\b|\b\d{2}-\d{2}-\d{2}\b|\bghp_[A-Za-z0-9]{10,}/i;
@@ -507,14 +683,10 @@
     if (typeof node === 'string') {
       return node.replace(/[\u2014\u2013]/g, '-');
     }
-    if (Array.isArray(node)) {
-      return node.map(sanitizeTree);
-    }
+    if (Array.isArray(node)) return node.map(sanitizeTree);
     if (node && typeof node === 'object') {
       var out = {};
-      Object.keys(node).forEach(function (k) {
-        out[k] = sanitizeTree(node[k]);
-      });
+      Object.keys(node).forEach(function (k) { out[k] = sanitizeTree(node[k]); });
       return out;
     }
     return node;
@@ -522,24 +694,17 @@
 
   function validateContent(enObj, ukObj) {
     var blob = JSON.stringify(enObj) + '\n' + JSON.stringify(ukObj);
-    if (FORBIDDEN_COHESION_RE.test(blob)) {
-      return tr('fw_cohesion');
-    }
-    if (FORBIDDEN_OPSEC_RE.test(blob)) {
-      return tr('fw_opsec');
-    }
+    if (FORBIDDEN_COHESION_RE.test(blob)) return tr('fw_cohesion');
+    if (FORBIDDEN_OPSEC_RE.test(blob)) return tr('fw_opsec');
     return null;
   }
 
   // --------------------------------------------------------------------------
-  // Client-Side Photo Optimizer (<= 1600px, <= 250 KB, EXIF stripped, no SVG)
+  // Client-Side Photo Optimizer (<=1600px, <=250KB, EXIF stripped, no SVG)
   // --------------------------------------------------------------------------
   function optimizeImageFile(file) {
     return new Promise(function (resolve, reject) {
-      if (!file) {
-        reject(new Error('No file selected.'));
-        return;
-      }
+      if (!file) { reject(new Error(tr('lbl_select_photo_first'))); return; }
       var allowed = ['image/jpeg', 'image/png', 'image/webp'];
       if (allowed.indexOf(file.type) === -1) {
         reject(new Error('Only JPEG, PNG, or WebP photos are allowed (SVG is blocked for security).'));
@@ -550,14 +715,10 @@
         return;
       }
       var reader = new FileReader();
-      reader.onerror = function () {
-        reject(new Error('Could not read the selected photo.'));
-      };
+      reader.onerror = function () { reject(new Error('Could not read the selected photo.')); };
       reader.onload = function () {
         var img = new Image();
-        img.onerror = function () {
-          reject(new Error('Could not decode this image file.'));
-        };
+        img.onerror = function () { reject(new Error('Could not decode this image file.')); };
         img.onload = function () {
           var w = img.naturalWidth || img.width;
           var h = img.naturalHeight || img.height;
@@ -579,13 +740,9 @@
           var dataUrl = '';
           for (var i = 0; i < qualities.length; i++) {
             dataUrl = canvas.toDataURL('image/jpeg', qualities[i]);
-            var approxBytes = Math.round((dataUrl.length - 23) * 0.75);
-            if (approxBytes <= 250 * 1024) {
-              break;
-            }
+            if (Math.round((dataUrl.length - 23) * 0.75) <= 250 * 1024) break;
           }
-          var finalKb = Math.round(((dataUrl.length - 23) * 0.75) / 1024);
-          resolve({ dataUrl: dataUrl, width: w, height: h, sizeKb: finalKb });
+          resolve({ dataUrl: dataUrl, width: w, height: h, sizeKb: Math.round(((dataUrl.length - 23) * 0.75) / 1024) });
         };
         img.src = reader.result;
       };
@@ -600,12 +757,8 @@
     if (baseData) return Promise.resolve(baseData);
     var v = encodeURIComponent(dataVer);
     return Promise.all([
-      fetch(rootRel + 'assets/data/en.json?v=' + v).then(function (r) {
-        return r.json();
-      }),
-      fetch(rootRel + 'assets/data/uk.json?v=' + v).then(function (r) {
-        return r.json();
-      })
+      fetch(rootRel + 'assets/data/en.json?v=' + v).then(function (r) { return r.json(); }),
+      fetch(rootRel + 'assets/data/uk.json?v=' + v).then(function (r) { return r.json(); })
     ]).then(function (pair) {
       baseData = { en: pair[0], uk: pair[1] };
       return baseData;
@@ -638,9 +791,7 @@
 
   function resolveImageSrc(filename) {
     if (!filename) return rootRel + 'assets/images/proj-concerts.jpg';
-    if (storeState && storeState.photos && storeState.photos[filename]) {
-      return storeState.photos[filename];
-    }
+    if (storeState && storeState.photos && storeState.photos[filename]) return storeState.photos[filename];
     if (String(filename).indexOf('data:') === 0) return filename;
     return rootRel + 'assets/images/' + filename;
   }
@@ -655,9 +806,7 @@
     nextEn = sanitizeTree(nextEn);
     nextUk = sanitizeTree(nextUk);
     var err = validateContent(nextEn, nextUk);
-    if (err) {
-      return Promise.resolve({ ok: false, error: err });
-    }
+    if (err) return Promise.resolve({ ok: false, error: err });
 
     var revId = Date.now();
     var rev = {
@@ -669,22 +818,18 @@
       uk: deepClone(storeState.uk),
       photos: deepClone(storeState.photos || {})
     };
-    var nextRevs = [rev].concat(storeState.revisions || []).slice(0, 40);
-
     storeState.en = nextEn;
     storeState.uk = nextUk;
     storeState.photos = nextPhotos;
-    storeState.revisions = nextRevs;
+    storeState.revisions = [rev].concat(storeState.revisions || []).slice(0, 40);
     storeState.updatedAt = new Date().toISOString();
 
-    try {
-      localStorage.setItem(HAS_EDITS_KEY, '1');
-    } catch (e) {}
+    try { localStorage.setItem(HAS_EDITS_KEY, '1'); } catch (e) {}
 
     return dbSet('cms_state', storeState).then(function () {
       renderCurrentPage();
       if (editorActive) {
-        updateTopBarCounts();
+        mountEditorBar();
         showUndoToast(tr('saved_toast'), revId);
       }
       return { ok: true, revId: revId };
@@ -695,10 +840,7 @@
     var revs = storeState.revisions || [];
     var target = null;
     for (var i = 0; i < revs.length; i++) {
-      if (revs[i].id === revId) {
-        target = revs[i];
-        break;
-      }
+      if (revs[i].id === revId) { target = revs[i]; break; }
     }
     if (!target) return Promise.resolve(false);
 
@@ -721,7 +863,7 @@
     return dbSet('cms_state', storeState).then(function () {
       renderCurrentPage();
       if (editorActive) {
-        updateTopBarCounts();
+        mountEditorBar();
         showUndoToast(tr('undo_toast'), null);
       }
       return true;
@@ -729,32 +871,8 @@
   }
 
   // --------------------------------------------------------------------------
-  // Live Page Rendering (Exact Same CSS & Layout + Optional Inline Edit Chips)
+  // Christmas-Safe Container Updater (Preserves Snow & 3D Sleigh Canvases)
   // --------------------------------------------------------------------------
-  function gcalUrl(ev) {
-    return (
-      'https://calendar.google.com/calendar/render?action=TEMPLATE' +
-      '&text=' + encodeURIComponent(ev.title || '') +
-      '&dates=' + encodeURIComponent((ev.icsStart || '') + '/' + (ev.icsEnd || '')) +
-      '&location=' + encodeURIComponent(ev.venue || '') +
-      '&details=' + encodeURIComponent(ev.summary || '')
-    );
-  }
-
-  function chipBtn(label, attrs, cls) {
-    return '<button type="button" class="ham-ed-chip ' + (cls || '') + '" ' + attrs + '>' + esc(label) + '</button>';
-  }
-
-  function guardrailBar(sectionLabel) {
-    if (!editorActive) return '';
-    if (guardrailUnlocked) return '';
-    return (
-      '<div class="ham-ed-toolbar">' +
-      chipBtn('🔒 ' + tr('guardrail_locked') + (sectionLabel ? ' (' + sectionLabel + ')' : ''), 'data-ed-act="unlock-guardrail"', 'ham-ed-chip--lock') +
-      '</div>'
-    );
-  }
-
   function setContainerHtml(sectionEl, innerHtml, extraCls) {
     if (!sectionEl) return;
     var cont = null;
@@ -772,6 +890,29 @@
       div.innerHTML = innerHtml;
       sectionEl.appendChild(div);
     }
+  }
+
+  function gcalUrl(ev) {
+    return (
+      'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+      '&text=' + encodeURIComponent(ev.title || '') +
+      '&dates=' + encodeURIComponent((ev.icsStart || '') + '/' + (ev.icsEnd || '')) +
+      '&location=' + encodeURIComponent(ev.venue || '') +
+      '&details=' + encodeURIComponent(ev.summary || '')
+    );
+  }
+
+  function chipBtn(label, attrs, cls) {
+    return '<button type="button" class="ham-ed-chip ' + (cls || '') + '" ' + attrs + '>' + esc(label) + '</button>';
+  }
+
+  function guardrailBar(sectionLabel) {
+    if (!editorActive || guardrailUnlocked) return '';
+    return (
+      '<div class="ham-ed-toolbar">' +
+      chipBtn('🔒 ' + tr('guardrail_locked') + (sectionLabel ? ' (' + sectionLabel + ')' : ''), 'data-ed-act="unlock-guardrail"', 'ham-ed-chip--lock') +
+      '</div>'
+    );
   }
 
   function renderCurrentPage() {
@@ -792,19 +933,16 @@
     else if (pageKey === 'governance') renderGovernance(d);
     else if (pageKey === 'contact') renderContact(d);
 
-    applyPhotoOverridesToAnyRemainingImages();
-    try {
-      window.dispatchEvent(new Event('resize'));
-    } catch (e) {}
+    applyPhotoOverridesToRemaining();
+    try { window.dispatchEvent(new Event('resize')); } catch (e) {}
   }
 
-  function applyPhotoOverridesToAnyRemainingImages() {
+  function applyPhotoOverridesToRemaining() {
     if (!storeState || !storeState.photos) return;
     var photos = storeState.photos;
     document.querySelectorAll('img').forEach(function (img) {
       var raw = img.getAttribute('data-ham-img') || img.getAttribute('src') || '';
-      var clean = raw.split('?')[0];
-      var parts = clean.split('/');
+      var parts = raw.split('?')[0].split('/');
       var file = parts[parts.length - 1];
       if (file && photos[file]) {
         img.setAttribute('data-ham-img', file);
@@ -813,17 +951,35 @@
     });
   }
 
+  // --------------------------------------------------------------------------
+  // Page Renderers (All 13 Pages - Full Editable Coverage)
+  // --------------------------------------------------------------------------
+  function renderPageHero(d, title, lead, breadcrumb, locked, extraHtml) {
+    var hero = mainEl.querySelector('[data-ham-region="page-hero"]');
+    if (!hero) return;
+    var bar = '';
+    if (editorActive) {
+      bar = locked && !guardrailUnlocked
+        ? guardrailBar(breadcrumb)
+        : '<div class="ham-ed-toolbar">' + chipBtn('✎ ' + tr('btn_edit_text'), 'data-ed-act="edit-page" data-page="' + esc(pageKey) + '"', 'ham-ed-chip--primary') + '</div>';
+    }
+    setContainerHtml(
+      hero,
+      bar +
+        '<nav aria-label="' + esc(d.a11y.breadcrumb) + '"><ol class="breadcrumbs">' +
+        '<li><a href="../">' + esc(d.breadcrumbsHome) + '</a></li><li aria-hidden="true">/</li><li aria-current="page">' + esc(breadcrumb) + '</li>' +
+        '</ol></nav><h1>' + esc(title) + '</h1><p class="band-head__lead">' + esc(lead) + '</p>' + (extraHtml || '')
+    );
+  }
+
   function renderHome(d) {
     var hm = d.home;
     var heroCopy = mainEl.querySelector('[data-ham-region="home-hero-copy"]');
     if (heroCopy) {
-      var bar = editorActive
-        ? '<div class="ham-ed-toolbar">' + chipBtn('✎ ' + tr('btn_edit_text'), 'data-ed-act="edit-page" data-page="home"', 'ham-ed-chip--primary') + '</div>'
-        : '';
-      heroCopy.setAttribute('data-ham-editable', editorActive ? '1' : '');
-      if (!editorActive) heroCopy.removeAttribute('data-ham-editable');
+      if (editorActive) heroCopy.setAttribute('data-ham-editable', '1');
+      else heroCopy.removeAttribute('data-ham-editable');
       heroCopy.innerHTML =
-        bar +
+        (editorActive ? '<div class="ham-ed-toolbar">' + chipBtn('✎ ' + tr('btn_edit_text'), 'data-ed-act="edit-page" data-page="home"', 'ham-ed-chip--primary') + '</div>' : '') +
         '<div class="eyebrow">' + esc(hm.heroEyebrow) + '</div>' +
         '<h1>' + esc(hm.heroTitle) + '</h1>' +
         '<p class="hero__lead">' + esc(hm.heroLead) + '</p>' +
@@ -836,21 +992,22 @@
 
     var heroMedia = mainEl.querySelector('[data-ham-region="home-hero-media"]');
     if (heroMedia) {
-      var pBtn = editorActive
-        ? chipBtn('📷 ' + tr('btn_replace_photo'), 'data-ed-act="replace-photo" data-file="hero-cambridge-flag.jpg"', 'ham-ed-chip--photo ham-ed-chip--primary')
-        : '';
       heroMedia.innerHTML =
-        pBtn +
+        (editorActive ? chipBtn('📷 ' + tr('btn_replace_photo'), 'data-ed-act="replace-photo" data-file="hero-cambridge-flag.jpg"', 'ham-ed-chip--photo ham-ed-chip--primary') : '') +
         '<img data-ham-img="hero-cambridge-flag.jpg" src="' + esc(resolveImageSrc('hero-cambridge-flag.jpg')) + '" alt="' + esc(hm.heroPhotoAlt) + '" width="1080" height="1080" fetchpriority="high">';
     }
 
     var pathways = mainEl.querySelector('[data-ham-region="home-pathways"]');
     if (pathways) {
       var pwCards = (hm.welcomeCards || [])
-        .map(function (c) {
+        .map(function (c, i) {
+          var tools = editorActive
+            ? '<div class="ham-ed-toolbar ham-ed-toolbar--bottom">' + chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-pathway" data-idx="' + i + '"') + '</div>'
+            : '';
           return (
-            '<article class="pathway-col"><h3>' + esc(c.title) + '</h3><p>' + esc(c.text) + '</p>' +
-            '<a class="inline-link" href="./' + esc(c.path) + '">' + esc(c.linkLabel) + '</a></article>'
+            '<article class="pathway-col"' + (editorActive ? ' data-ham-editable="1"' : '') + '>' +
+            '<h3>' + esc(c.title) + '</h3><p>' + esc(c.text) + '</p>' +
+            '<a class="inline-link" href="./' + esc(c.path) + '">' + esc(c.linkLabel) + '</a>' + tools + '</article>'
           );
         })
         .join('');
@@ -869,8 +1026,8 @@
           if (a.hidden && !editorActive) return '';
           var tools = editorActive
             ? '<div class="ham-ed-toolbar--card">' +
-              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-activity" data-idx="' + i + '"') +
-              chipBtn('📷 ' + tr('btn_replace_photo'), 'data-ed-act="replace-photo" data-file="' + esc(a.image) + '"') +
+              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-activity" data-idx="' + i + '"', 'ham-ed-chip--primary') +
+              chipBtn('📷 ' + tr('btn_photo_short'), 'data-ed-act="replace-photo" data-file="' + esc(a.image) + '"') +
               '</div>'
             : '';
           return (
@@ -884,7 +1041,8 @@
         .join('');
       setContainerHtml(
         actsSec,
-        '<div class="band-head"><div class="band-head__copy"><h2>' + esc(hm.activitiesTitle) + '</h2><p class="band-head__lead">' + esc(hm.activitiesLead) + '</p></div>' +
+        (editorActive ? '<div class="ham-ed-toolbar">' + chipBtn('✎ ' + tr('btn_edit_text'), 'data-ed-act="edit-page" data-page="home"') + '</div>' : '') +
+          '<div class="band-head"><div class="band-head__copy"><h2>' + esc(hm.activitiesTitle) + '</h2><p class="band-head__lead">' + esc(hm.activitiesLead) + '</p></div>' +
           '<a class="btn btn--outline btn--sm" href="./programmes/">' + esc(hm.activitiesAllLabel) + '</a></div>' +
           '<div class="grid-3">' + actsHtml + '</div>'
       );
@@ -892,17 +1050,12 @@
 
     var projSec = mainEl.querySelector('[data-ham-region="home-projects"]');
     if (projSec) {
-      var visible = (d.projects || []).filter(function (p) {
-        return !p.hidden;
-      });
+      var visible = (d.projects || []).filter(function (p) { return !p.hidden; });
       var fids = hm.featuredProjectIds || ['coffeehouse', 'children-of-heroes', 'concerts', 'charity-aid'];
       var featured = [];
       fids.forEach(function (fid) {
         for (var k = 0; k < visible.length; k++) {
-          if (visible[k].id === fid) {
-            featured.push(visible[k]);
-            break;
-          }
+          if (visible[k].id === fid) { featured.push(visible[k]); break; }
         }
       });
       if (!featured.length) featured = visible.slice(0, 4);
@@ -911,7 +1064,7 @@
           var idx = (d.projects || []).indexOf(p);
           var tools = editorActive
             ? '<div class="ham-ed-toolbar--card">' +
-              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-project" data-idx="' + idx + '"') +
+              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-project" data-idx="' + idx + '"', 'ham-ed-chip--primary') +
               chipBtn('📷 ' + tr('btn_replace_photo'), 'data-ed-act="replace-photo" data-file="' + esc(p.image) + '"') +
               '</div>'
             : '';
@@ -940,9 +1093,10 @@
     var spotSec = mainEl.querySelector('[data-ham-region="home-spotlights"]');
     if (spotSec) {
       var spotHtml = (hm.spotlights || [])
-        .map(function (s) {
+        .map(function (s, i) {
           var tools = editorActive
             ? '<div class="ham-ed-toolbar--card">' +
+              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-spotlight" data-idx="' + i + '"', 'ham-ed-chip--primary') +
               chipBtn('📷 ' + tr('btn_replace_photo'), 'data-ed-act="replace-photo" data-file="' + esc(s.image) + '"') +
               '</div>'
             : '';
@@ -956,13 +1110,12 @@
         })
         .join('');
 
-      // Also include any Upcoming events toggled "Show on Home"
       var homeEvents = ((d.eventsPage && d.eventsPage.events) || [])
         .map(function (ev, idx) {
           if (ev.hidden || !ev.showOnHome || ev.section === 'archive') return '';
           var tools = editorActive
             ? '<div class="ham-ed-toolbar--card">' +
-              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-event" data-idx="' + idx + '"') +
+              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-event" data-idx="' + idx + '"', 'ham-ed-chip--primary') +
               chipBtn(tr('btn_home_on'), 'data-ed-act="event-op" data-op="toggle_home" data-idx="' + idx + '"') +
               '</div>'
             : '';
@@ -978,32 +1131,11 @@
 
       setContainerHtml(
         spotSec,
-        (editorActive ? '<div class="ham-ed-toolbar">' + chipBtn(tr('btn_add_event'), 'data-ed-act="add-event"', 'ham-ed-chip--primary') + '</div>' : '') +
+        (editorActive ? '<div class="ham-ed-toolbar">' + chipBtn('✎ ' + tr('btn_edit_text'), 'data-ed-act="edit-page" data-page="home"') + '</div>' : '') +
           '<div class="band-head"><div class="band-head__copy"><h2>' + esc(hm.spotlightTitle) + '</h2><p class="band-head__lead">' + esc(hm.spotlightLead) + '</p></div></div>' +
           '<div class="grid-2">' + spotHtml + homeEvents + '</div>'
       );
     }
-  }
-
-  function renderPageHero(d, title, lead, breadcrumb, locked, extraHtml) {
-    var hero = mainEl.querySelector('[data-ham-region="page-hero"]');
-    if (!hero) return;
-    var bar = '';
-    if (editorActive) {
-      bar = locked && !guardrailUnlocked
-        ? guardrailBar(breadcrumb)
-        : '<div class="ham-ed-toolbar">' + chipBtn('✎ ' + tr('btn_edit_text'), 'data-ed-act="edit-page" data-page="' + esc(pageKey) + '"', 'ham-ed-chip--primary') + '</div>';
-    }
-    setContainerHtml(
-      hero,
-      bar +
-        '<nav aria-label="' + esc(d.a11y.breadcrumb) + '"><ol class="breadcrumbs">' +
-        '<li><a href="../">' + esc(d.breadcrumbsHome) + '</a></li><li aria-hidden="true">/</li><li aria-current="page">' + esc(breadcrumb) + '</li>' +
-        '</ol></nav>' +
-        '<h1>' + esc(title) + '</h1>' +
-        '<p class="band-head__lead">' + esc(lead) + '</p>' +
-        (extraHtml || '')
-    );
   }
 
   function renderProjects(d) {
@@ -1063,10 +1195,8 @@
           '<a class="inline-link" href="../contact/">' + esc(ep.inquireBtn) + '</a>' +
           '</div></div>';
       }
-      var tools = '';
-      if (editorActive) {
-        tools =
-          '<div class="ham-ed-toolbar--card">' +
+      var tools = editorActive
+        ? '<div class="ham-ed-toolbar--card">' +
           (ev.hidden ? '<span class="ham-ed-status-tag">' + esc(tr('btn_hide')) + '</span>' : '') +
           chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-event" data-idx="' + idx + '"', 'ham-ed-chip--primary') +
           chipBtn('📷', 'data-ed-act="replace-photo" data-file="' + esc(ev.image) + '" title="' + esc(tr('btn_replace_photo')) + '"') +
@@ -1078,8 +1208,8 @@
             : chipBtn(tr('btn_restore'), 'data-ed-act="event-op" data-op="unarchive" data-idx="' + idx + '"')) +
           chipBtn(ev.hidden ? tr('btn_show') : tr('btn_hide'), 'data-ed-act="event-op" data-op="toggle_hide" data-idx="' + idx + '"') +
           chipBtn(tr('btn_delete'), 'data-ed-act="event-op" data-op="delete" data-idx="' + idx + '"', 'ham-ed-chip--danger') +
-          '</div>';
-      }
+          '</div>'
+        : '';
       return (
         '<article class="editorial-card' + (ev.hidden ? ' ham-ed-hidden-card' : '') + '" id="' + esc(ev.slug) + '"' + (editorActive ? ' data-ham-editable="1"' : '') + '>' +
         '<div class="editorial-card__media"><img data-ham-img="' + esc(ev.image) + '" src="' + esc(resolveImageSrc(ev.image)) + '" alt="' + esc(ev.imageAlt) + '" width="1200" height="750" loading="lazy"></div>' +
@@ -1100,7 +1230,9 @@
     if (upSec) {
       setContainerHtml(
         upSec,
-        '<div class="callout" id="venues"><div class="callout__body"><h2>' + esc(ep.venueNoticeTitle) + '</h2><p>' + esc(ep.venueNoticeBody) + '</p></div></div>' +
+        '<div class="callout" id="venues"><div class="callout__body"><h2>' + esc(ep.venueNoticeTitle) + '</h2><p>' + esc(ep.venueNoticeBody) + '</p></div>' +
+          (editorActive ? '<div class="callout__actions">' + chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-page" data-page="events"') + '</div>' : '') +
+          '</div>' +
           '<div class="band-head band-head--spaced"><div class="band-head__copy"><h2>' + esc(ep.upcomingTitle) + '</h2></div>' +
           (editorActive ? chipBtn(tr('btn_add_event'), 'data-ed-act="add-event"', 'ham-ed-chip--primary') : '') +
           '</div><div class="grid-2">' + upHtml + '</div>'
@@ -1130,10 +1262,7 @@
         acts.forEach(function (a, i) {
           var secEl = existingSections[i];
           secEl.id = a.id || ('activity-' + i);
-          if (a.hidden && !editorActive) {
-            secEl.hidden = true;
-            return;
-          }
+          if (a.hidden && !editorActive) { secEl.hidden = true; return; }
           secEl.hidden = false;
           var surface = visIndex % 2 === 0 ? 'band--white' : 'band--dark';
           var reverse = visIndex % 2 === 1 ? ' split-spread--reverse' : '';
@@ -1159,6 +1288,16 @@
         });
       }
     }
+
+    var ctaSec = mainEl.querySelector('[data-ham-region="programmes-cta"]');
+    if (ctaSec) {
+      setContainerHtml(
+        ctaSec,
+        (editorActive ? '<div class="ham-ed-toolbar">' + chipBtn('✎ ' + tr('btn_edit_text'), 'data-ed-act="edit-page" data-page="programmes"') + '</div>' : '') +
+          '<div class="band-head"><div class="band-head__copy"><h2>' + esc(pr.transitionTitle) + '</h2><p class="band-head__lead">' + esc(pr.transitionBody) + '</p></div>' +
+          '<a class="btn btn--crimson" href="../projects/">' + esc(pr.transitionCta) + '</a></div>'
+      );
+    }
   }
 
   function renderAbout(d) {
@@ -1167,23 +1306,43 @@
 
     var who = mainEl.querySelector('[data-ham-region="about-who"]');
     if (who) {
-      var ps = (ab.whoBody || [])
-        .map(function (p) {
-          return '<p>' + esc(p) + '</p>';
-        })
-        .join('');
-      var lis = (ab.whoBenefits || [])
-        .map(function (b) {
-          return '<li>' + esc(b) + '</li>';
-        })
-        .join('');
+      var ps = (ab.whoBody || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
+      var lis = (ab.whoBenefits || []).map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('');
       setContainerHtml(
         who,
-        (editorActive ? '<div class="ham-ed-toolbar">' + chipBtn('✎ ' + tr('btn_edit_text'), 'data-ed-act="edit-page" data-page="about"', 'ham-ed-chip--primary') + '</div>' : '') +
+        (editorActive ? '<div class="ham-ed-toolbar">' + chipBtn('✎ ' + tr('btn_edit_section'), 'data-ed-act="edit-about-who"', 'ham-ed-chip--primary') + '</div>' : '') +
           '<div class="grid-2-wide"><div><h2>' + esc(ab.whoTitle) + '</h2>' + ps +
           '<div id="mission" class="anchor-block"><h2>' + esc(ab.missionTitle) + '</h2><p>' + esc(ab.missionBody) + '</p></div></div>' +
           '<aside class="accent-panel" id="who-benefits"><h2>' + esc(ab.whoBenefitsTitle) + '</h2><ul>' + lis + '</ul>' +
           '<div class="editorial-card__footer"><a class="btn btn--crimson btn--sm" href="../programmes/">' + esc(ab.whoBenefitsCta) + '</a></div></aside></div>'
+      );
+    }
+
+    var evSec = mainEl.querySelector('[data-ham-region="about-evidence"]');
+    if (evSec) {
+      var evCards = (ab.evidenceCards || [])
+        .map(function (c, i) {
+          if (c.hidden && !editorActive) return '';
+          var tools = editorActive
+            ? '<div class="ham-ed-toolbar--card">' +
+              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-simple" data-col="about_evidence" data-idx="' + i + '"', 'ham-ed-chip--primary') +
+              chipBtn('↑', 'data-ed-act="list-op" data-col="about_evidence" data-op="up" data-idx="' + i + '"') +
+              chipBtn('↓', 'data-ed-act="list-op" data-col="about_evidence" data-op="down" data-idx="' + i + '"') +
+              chipBtn(c.hidden ? tr('btn_show') : tr('btn_hide'), 'data-ed-act="list-op" data-col="about_evidence" data-op="toggle_hide" data-idx="' + i + '"') +
+              chipBtn(tr('btn_delete'), 'data-ed-act="list-op" data-col="about_evidence" data-op="delete" data-idx="' + i + '"', 'ham-ed-chip--danger') +
+              '</div>'
+            : '';
+          return (
+            '<article class="editorial-card editorial-card--dark' + (c.hidden ? ' ham-ed-hidden-card' : '') + '"' + (editorActive ? ' data-ham-editable="1"' : '') + '>' +
+            '<div class="editorial-card__body"><h3>' + esc(c.title) + '</h3><p>' + esc(c.text) + '</p></div>' + tools + '</article>'
+          );
+        })
+        .join('');
+      setContainerHtml(
+        evSec,
+        '<div class="band-head"><div class="band-head__copy"><h2>' + esc(ab.evidenceTitle) + '</h2><p class="band-head__lead">' + esc(ab.evidenceLead) + '</p></div>' +
+          (editorActive ? chipBtn(tr('btn_add_card'), 'data-ed-act="add-simple" data-col="about_evidence"', 'ham-ed-chip--primary') : '') +
+          '</div><div class="grid-2">' + evCards + '</div>'
       );
     }
 
@@ -1220,6 +1379,7 @@
           var tools = editable
             ? '<div class="ham-ed-toolbar--card">' +
               chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-team" data-group="' + group + '" data-idx="' + i + '"', 'ham-ed-chip--primary') +
+              chipBtn('📷', 'data-ed-act="team-photo" data-group="' + group + '" data-idx="' + i + '" title="' + esc(tr('btn_replace_photo')) + '"') +
               chipBtn('↑', 'data-ed-act="list-op" data-col="' + group + '" data-op="up" data-idx="' + i + '"') +
               chipBtn('↓', 'data-ed-act="list-op" data-col="' + group + '" data-op="down" data-idx="' + i + '"') +
               chipBtn(p.hidden ? tr('btn_show') : tr('btn_hide'), 'data-ed-act="list-op" data-col="' + group + '" data-op="toggle_hide" data-idx="' + i + '"') +
@@ -1257,6 +1417,19 @@
         (editorActive ? '<div class="ham-ed-toolbar">' + chipBtn(tr('btn_add_person'), 'data-ed-act="add-team" data-group="keyPeople"', 'ham-ed-chip--primary') + '</div>' : '') +
           '<div class="band-head"><div class="band-head__copy"><h2>' + esc(tm.keyPeopleTitle) + '</h2><p class="band-head__lead">' + esc(tm.keyPeopleLead) + '</p></div></div>' +
           '<div class="grid-3">' + teamCardsHtml(tm.keyPeople, 'keyPeople', true, editorActive) + '</div>'
+      );
+    }
+
+    var ctaSec = mainEl.querySelector('[data-ham-region="team-cta"]');
+    if (ctaSec) {
+      setContainerHtml(
+        ctaSec,
+        '<div class="callout"><div class="callout__body"><h2>' + esc(tm.ctaTitle) + '</h2><p>' + esc(tm.ctaText) + '</p></div>' +
+          '<div class="callout__actions"><div class="btn-group">' +
+          '<a class="btn btn--crimson btn--sm" href="../volunteer/">' + esc(tm.ctaPrimary) + '</a>' +
+          '<a class="btn btn--outline btn--sm" href="../contact/">' + esc(tm.ctaSecondary) + '</a>' +
+          (editorActive ? chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-team-cta"') : '') +
+          '</div></div></div>'
       );
     }
   }
@@ -1340,6 +1513,19 @@
           '</div><div class="history-list">' + entriesHtml + '</div>'
       );
     }
+
+    var noteSec = mainEl.querySelector('[data-ham-region="history-note"]');
+    if (noteSec) {
+      setContainerHtml(
+        noteSec,
+        '<div class="callout"><div class="callout__body"><h2>' + esc(hs.archiveNoteTitle) + '</h2><p>' + esc(hs.archiveNoteBody) + '</p></div>' +
+          '<div class="callout__actions"><div class="btn-group">' +
+          '<a class="btn btn--crimson btn--sm" href="../governance/">' + esc(hs.archiveCtaPrimary) + '</a>' +
+          '<a class="btn btn--outline btn--sm" href="../projects/">' + esc(hs.archiveCtaSecondary) + '</a>' +
+          (editorActive ? chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-page" data-page="history"') : '') +
+          '</div></div></div>'
+      );
+    }
   }
 
   function renderDigest(d) {
@@ -1351,7 +1537,12 @@
       var ps = (dg.welcomeBody || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
       setContainerHtml(
         wel,
-        (editorActive ? '<div class="ham-ed-toolbar">' + chipBtn('📷 ' + tr('btn_replace_photo'), 'data-ed-act="replace-photo" data-file="digest-infoham.jpg"', 'ham-ed-chip--primary') + '</div>' : '') +
+        (editorActive
+          ? '<div class="ham-ed-toolbar">' +
+            chipBtn('✎ ' + tr('btn_edit_section'), 'data-ed-act="edit-digest-welcome"', 'ham-ed-chip--primary') +
+            chipBtn('📷 ' + tr('btn_replace_photo'), 'data-ed-act="replace-photo" data-file="digest-infoham.jpg"') +
+            '</div>'
+          : '') +
           '<div class="split-spread split-spread--reverse"><div class="split-spread__copy"><h2>' + esc(dg.welcomeTitle) + '</h2>' + ps + '</div>' +
           '<div class="split-spread__media"><img data-ham-img="digest-infoham.jpg" src="' + esc(resolveImageSrc('digest-infoham.jpg')) + '" alt="' + esc(dg.imageAlt) + '" width="1200" height="750" loading="lazy"></div></div>'
       );
@@ -1384,6 +1575,17 @@
           '</div><div class="grid-3">' + cards + '</div>'
       );
     }
+
+    var cta = mainEl.querySelector('[data-ham-region="digest-cta"]');
+    if (cta) {
+      setContainerHtml(
+        cta,
+        '<div class="callout"><div class="callout__body"><h2>' + esc(dg.volunteerTitle) + '</h2><p>' + esc(dg.volunteerBody) + '</p></div>' +
+          '<div class="callout__actions"><div class="btn-group"><a class="btn btn--crimson" href="../contact/">' + esc(dg.volunteerBtn) + '</a>' +
+          (editorActive ? chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-page" data-page="digest"') : '') +
+          '</div></div></div>'
+      );
+    }
   }
 
   function renderWhiteBird(d) {
@@ -1395,7 +1597,12 @@
       var ps = (wb.overviewBody || []).map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
       setContainerHtml(
         ov,
-        (editorActive ? '<div class="ham-ed-toolbar">' + chipBtn('📷 ' + tr('btn_replace_photo'), 'data-ed-act="replace-photo" data-file="proj-white-bird.jpg"', 'ham-ed-chip--primary') + '</div>' : '') +
+        (editorActive
+          ? '<div class="ham-ed-toolbar">' +
+            chipBtn('✎ ' + tr('btn_edit_section'), 'data-ed-act="edit-wb-overview"', 'ham-ed-chip--primary') +
+            chipBtn('📷 ' + tr('btn_replace_photo'), 'data-ed-act="replace-photo" data-file="proj-white-bird.jpg"') +
+            '</div>'
+          : '') +
           '<div class="split-spread split-spread--reverse"><div class="split-spread__copy"><h2>' + esc(wb.overviewTitle) + '</h2>' + ps + '</div>' +
           '<div class="split-spread__media"><img data-ham-img="proj-white-bird.jpg" src="' + esc(resolveImageSrc('proj-white-bird.jpg')) + '" alt="' + esc(wb.imageAlt) + '" width="1200" height="750" loading="lazy"></div></div>'
       );
@@ -1409,11 +1616,12 @@
           if (c.hidden && !editorActive) return '';
           num++;
           var tools = editorActive
-            ? '<div class="ham-ed-toolbar">' +
-              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-simple" data-col="white_bird" data-idx="' + i + '"') +
+            ? '<div class="ham-ed-toolbar" style="margin-top:0.5rem;">' +
+              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-simple" data-col="white_bird" data-idx="' + i + '"', 'ham-ed-chip--primary') +
               chipBtn('↑', 'data-ed-act="list-op" data-col="white_bird" data-op="up" data-idx="' + i + '"') +
               chipBtn('↓', 'data-ed-act="list-op" data-col="white_bird" data-op="down" data-idx="' + i + '"') +
               chipBtn(c.hidden ? tr('btn_show') : tr('btn_hide'), 'data-ed-act="list-op" data-col="white_bird" data-op="toggle_hide" data-idx="' + i + '"') +
+              chipBtn(tr('btn_delete'), 'data-ed-act="list-op" data-col="white_bird" data-op="delete" data-idx="' + i + '"', 'ham-ed-chip--danger') +
               '</div>'
             : '';
           return (
@@ -1431,6 +1639,17 @@
           '</div><div class="ledger">' + rows + '</div>'
       );
     }
+
+    var cta = mainEl.querySelector('[data-ham-region="white-bird-cta"]');
+    if (cta) {
+      setContainerHtml(
+        cta,
+        '<div class="callout"><div class="callout__body"><h2>' + esc(wb.ctaTitle) + '</h2><p>' + esc(wb.ctaText) + '</p></div>' +
+          '<div class="callout__actions"><div class="btn-group"><a class="btn btn--crimson" href="../contact/">' + esc(wb.ctaBtn) + '</a>' +
+          (editorActive ? chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-page" data-page="white-bird"') : '') +
+          '</div></div></div>'
+      );
+    }
   }
 
   function renderVolunteer(d) {
@@ -1443,9 +1662,12 @@
         .map(function (r, i) {
           if (r.hidden && !editorActive) return '';
           var tools = editorActive
-            ? '<div class="ham-ed-toolbar">' +
-              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-role" data-idx="' + i + '"') +
+            ? '<div class="ham-ed-toolbar ham-ed-toolbar--bottom">' +
+              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-role" data-idx="' + i + '"', 'ham-ed-chip--primary') +
+              chipBtn('↑', 'data-ed-act="list-op" data-col="volunteer_roles" data-op="up" data-idx="' + i + '"') +
+              chipBtn('↓', 'data-ed-act="list-op" data-col="volunteer_roles" data-op="down" data-idx="' + i + '"') +
               chipBtn(r.hidden ? tr('btn_show') : tr('btn_hide'), 'data-ed-act="list-op" data-col="volunteer_roles" data-op="toggle_hide" data-idx="' + i + '"') +
+              chipBtn(tr('btn_delete'), 'data-ed-act="list-op" data-col="volunteer_roles" data-op="delete" data-idx="' + i + '"', 'ham-ed-chip--danger') +
               '</div>'
             : '';
           return (
@@ -1462,11 +1684,41 @@
       );
     }
 
+    var obSec = mainEl.querySelector('[data-ham-region="volunteer-onboarding"]');
+    if (obSec) {
+      var stepsHtml = (vl.steps || [])
+        .map(function (s, i) {
+          var tools = editorActive
+            ? '<div class="ham-ed-toolbar ham-ed-toolbar--bottom">' +
+              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-simple" data-col="volunteer_steps" data-idx="' + i + '"', 'ham-ed-chip--primary') +
+              chipBtn('↑', 'data-ed-act="list-op" data-col="volunteer_steps" data-op="up" data-idx="' + i + '"') +
+              chipBtn('↓', 'data-ed-act="list-op" data-col="volunteer_steps" data-op="down" data-idx="' + i + '"') +
+              '</div>'
+            : '';
+          return (
+            '<li class="step-card"' + (editorActive ? ' data-ham-editable="1"' : '') + '>' +
+            '<span class="step-card__num" aria-hidden="true">' + pad2(i + 1) + '</span>' +
+            '<h3>' + esc(s.title) + '</h3><p>' + esc(s.text) + '</p>' + tools + '</li>'
+          );
+        })
+        .join('');
+      setContainerHtml(
+        obSec,
+        '<div class="band-head"><div class="band-head__copy"><h2>' + esc(vl.onboardingTitle) + '</h2></div></div>' +
+          '<ol class="steps-grid">' + stepsHtml + '</ol>'
+      );
+    }
+
     var sup = mainEl.querySelector('[data-ham-region="volunteer-support"]');
     if (sup) {
       setContainerHtml(
         sup,
-        (editorActive ? '<div class="ham-ed-toolbar">' + chipBtn('📷 ' + tr('btn_replace_photo'), 'data-ed-act="replace-photo" data-file="act-volunteers-hall.jpg"', 'ham-ed-chip--primary') + '</div>' : '') +
+        (editorActive
+          ? '<div class="ham-ed-toolbar">' +
+            chipBtn('✎ ' + tr('btn_edit_text'), 'data-ed-act="edit-page" data-page="volunteer"', 'ham-ed-chip--primary') +
+            chipBtn('📷 ' + tr('btn_replace_photo'), 'data-ed-act="replace-photo" data-file="act-volunteers-hall.jpg"') +
+            '</div>'
+          : '') +
           '<div class="split-spread split-spread--reverse"><div class="split-spread__copy"><h2>' + esc(vl.supportBoxTitle) + '</h2><p>' + esc(vl.supportBoxText) + '</p>' +
           '<div class="btn-group"><a class="btn btn--crimson btn--sm" href="../contact/">' + esc(vl.supportBoxCta) + '</a></div></div>' +
           '<div class="split-spread__media"><img data-ham-img="act-volunteers-hall.jpg" src="' + esc(resolveImageSrc('act-volunteers-hall.jpg')) + '" alt="' + esc(vl.heroImageAlt) + '" width="1200" height="750" loading="lazy"></div></div>'
@@ -1479,13 +1731,16 @@
         .map(function (f, i) {
           if (f.hidden && !editorActive) return '';
           var tools = editorActive
-            ? '<div class="ham-ed-toolbar">' +
-              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-faq" data-idx="' + i + '"') +
+            ? '<div class="ham-ed-toolbar" style="margin-top:0.5rem;">' +
+              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-faq" data-idx="' + i + '"', 'ham-ed-chip--primary') +
+              chipBtn('↑', 'data-ed-act="list-op" data-col="volunteer_faqs" data-op="up" data-idx="' + i + '"') +
+              chipBtn('↓', 'data-ed-act="list-op" data-col="volunteer_faqs" data-op="down" data-idx="' + i + '"') +
               chipBtn(f.hidden ? tr('btn_show') : tr('btn_hide'), 'data-ed-act="list-op" data-col="volunteer_faqs" data-op="toggle_hide" data-idx="' + i + '"') +
+              chipBtn(tr('btn_delete'), 'data-ed-act="list-op" data-col="volunteer_faqs" data-op="delete" data-idx="' + i + '"', 'ham-ed-chip--danger') +
               '</div>'
             : '';
           return (
-            '<details class="faq-item"' + (i === 0 ? ' open' : '') + '><summary>' + esc(f.q) + '</summary>' +
+            '<details class="faq-item' + (f.hidden ? ' ham-ed-hidden-card' : '') + '"' + (i === 0 ? ' open' : '') + '><summary>' + esc(f.q) + '</summary>' +
             '<div class="faq-item__body"><p>' + esc(f.a) + '</p>' + tools + '</div></details>'
           );
         })
@@ -1502,6 +1757,7 @@
 
   function renderDonate(d) {
     var dn = d.donate;
+    var canEdit = editorActive && guardrailUnlocked;
     renderPageHero(d, dn.title, dn.lead, dn.breadcrumb, true);
 
     var mem = mainEl.querySelector('[data-ham-region="donate-membership"]');
@@ -1509,9 +1765,9 @@
       var steps = (dn.membershipSteps || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
       setContainerHtml(
         mem,
-        (editorActive && guardrailUnlocked
+        (canEdit
           ? '<div class="ham-ed-toolbar">' +
-            chipBtn('✎ ' + tr('btn_edit_text'), 'data-ed-act="edit-page" data-page="donate"', 'ham-ed-chip--primary') +
+            chipBtn('✎ ' + tr('btn_edit_section'), 'data-ed-act="edit-donate-membership"', 'ham-ed-chip--primary') +
             chipBtn('📷 ' + tr('btn_replace_photo'), 'data-ed-act="replace-photo" data-file="donate-membership.jpg"') +
             '</div>'
           : '') +
@@ -1521,32 +1777,101 @@
       );
     }
 
+    var fundsSec = mainEl.querySelector('[data-ham-region="donate-funds"]');
+    if (fundsSec) {
+      var fNum = 0;
+      var fundsHtml = (dn.funds || [])
+        .map(function (f, i) {
+          if (f.hidden && !canEdit) return '';
+          fNum++;
+          var tools = canEdit
+            ? '<div class="ham-ed-toolbar" style="margin-top:0.5rem;">' +
+              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-simple" data-col="donate_funds" data-idx="' + i + '"', 'ham-ed-chip--primary') +
+              chipBtn('↑', 'data-ed-act="list-op" data-col="donate_funds" data-op="up" data-idx="' + i + '"') +
+              chipBtn('↓', 'data-ed-act="list-op" data-col="donate_funds" data-op="down" data-idx="' + i + '"') +
+              chipBtn(f.hidden ? tr('btn_show') : tr('btn_hide'), 'data-ed-act="list-op" data-col="donate_funds" data-op="toggle_hide" data-idx="' + i + '"') +
+              chipBtn(tr('btn_delete'), 'data-ed-act="list-op" data-col="donate_funds" data-op="delete" data-idx="' + i + '"', 'ham-ed-chip--danger') +
+              '</div>'
+            : '';
+          return (
+            '<div class="ledger-row' + (f.hidden ? ' ham-ed-hidden-card' : '') + '">' +
+            '<span class="ledger-row__index">' + pad2(fNum) + '</span>' +
+            '<h3 class="ledger-row__title">' + esc(f.title) + '</h3>' +
+            '<div class="ledger-row__desc"><p>' + esc(f.text) + '</p>' + tools + '</div></div>'
+          );
+        })
+        .join('');
+      setContainerHtml(
+        fundsSec,
+        '<div class="band-head"><div class="band-head__copy"><h2>' + esc(dn.fundsTitle) + '</h2><p class="band-head__lead">' + esc(dn.fundsLead) + '</p></div>' +
+          (canEdit ? chipBtn(tr('btn_add_fund'), 'data-ed-act="add-simple" data-col="donate_funds"', 'ham-ed-chip--primary') : '') +
+          '</div><div class="ledger">' + fundsHtml + '</div>'
+      );
+    }
+
     var give = mainEl.querySelector('[data-ham-region="donate-give"]');
     if (give) {
       setContainerHtml(
         give,
         '<div class="callout"><div class="callout__body"><h2>' + esc(dn.howToGiveTitle) + '</h2><p>' + esc(dn.howToGiveBody) + '</p></div>' +
           '<div class="callout__actions"><div class="btn-group"><a class="btn btn--crimson btn--sm" href="../contact/">' + esc(dn.howToGivePrimaryCta) + '</a>' +
-          '<a class="btn btn--outline btn--sm" href="mailto:' + esc(d.email) + '">' + esc(d.email) + '</a></div></div></div>'
+          '<a class="btn btn--outline btn--sm" href="mailto:' + esc(d.email) + '">' + esc(d.email) + '</a>' +
+          (canEdit ? chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-page" data-page="donate"') : '') +
+          '</div></div></div>'
       );
     }
   }
 
   function renderGovernance(d) {
     var gv = d.governance;
+    var canEdit = editorActive && guardrailUnlocked;
     renderPageHero(d, gv.title, gv.lead, gv.breadcrumb, true);
 
     var st = mainEl.querySelector('[data-ham-region="governance-status"]');
     if (st) {
       var notices = (gv.legalNotices || [])
-        .map(function (n) {
-          return '<article class="accent-panel"><h3>' + esc(n.title) + '</h3><p>' + esc(n.text) + '</p></article>';
+        .map(function (n, i) {
+          var tools = canEdit
+            ? '<div class="ham-ed-toolbar ham-ed-toolbar--bottom">' + chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-simple" data-col="gov_notices" data-idx="' + i + '"') + '</div>'
+            : '';
+          return '<article class="accent-panel"' + (canEdit ? ' data-ham-editable="1"' : '') + '><h3>' + esc(n.title) + '</h3><p>' + esc(n.text) + '</p>' + tools + '</article>';
         })
         .join('');
       setContainerHtml(
         st,
-        '<div class="callout"><div class="callout__body"><h2>' + esc(gv.statusTitle) + '</h2><p>' + esc(gv.statusText) + '</p></div></div>' +
-          '<div class="grid-3">' + notices + '</div>'
+        '<div class="callout"><div class="callout__body"><h2>' + esc(gv.statusTitle) + '</h2><p>' + esc(gv.statusText) + '</p></div>' +
+          (canEdit ? '<div class="callout__actions">' + chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-page" data-page="governance"') + '</div>' : '') +
+          '</div><div class="grid-3">' + notices + '</div>'
+      );
+    }
+
+    var objSec = mainEl.querySelector('[data-ham-region="governance-objects"]');
+    if (objSec) {
+      var oNum = 0;
+      var objs = (gv.objectsList || [])
+        .map(function (o, i) {
+          if (o.hidden && !canEdit) return '';
+          oNum++;
+          var tools = canEdit
+            ? '<div class="ham-ed-toolbar" style="margin-top:0.5rem;">' +
+              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-simple" data-col="gov_objects" data-idx="' + i + '"', 'ham-ed-chip--primary') +
+              chipBtn('↑', 'data-ed-act="list-op" data-col="gov_objects" data-op="up" data-idx="' + i + '"') +
+              chipBtn('↓', 'data-ed-act="list-op" data-col="gov_objects" data-op="down" data-idx="' + i + '"') +
+              chipBtn(tr('btn_delete'), 'data-ed-act="list-op" data-col="gov_objects" data-op="delete" data-idx="' + i + '"', 'ham-ed-chip--danger') +
+              '</div>'
+            : '';
+          return (
+            '<div class="ledger-row"><span class="ledger-row__index">' + pad2(oNum) + '</span>' +
+            '<h3 class="ledger-row__title">' + esc(o.title) + '</h3>' +
+            '<div class="ledger-row__desc"><p>' + esc(o.text) + '</p>' + tools + '</div></div>'
+          );
+        })
+        .join('');
+      setContainerHtml(
+        objSec,
+        '<div class="band-head"><div class="band-head__copy"><h2>' + esc(gv.objectsTitle) + '</h2><p class="band-head__lead">' + esc(gv.objectsLead) + '</p></div>' +
+          (canEdit ? chipBtn(tr('btn_add_object'), 'data-ed-act="add-simple" data-col="gov_objects"', 'ham-ed-chip--primary') : '') +
+          '</div><div class="ledger">' + objs + '</div>'
       );
     }
 
@@ -1554,29 +1879,80 @@
     if (pb) {
       setContainerHtml(
         pb,
-        '<div class="band-head"><div class="band-head__copy">' +
-          '<h2>' + esc(gv.publicBenefitTitle) + '</h2><p class="band-head__lead">' + esc(gv.publicBenefitBody) + '</p></div></div>' +
+        '<div class="band-head"><div class="band-head__copy"><h2>' + esc(gv.publicBenefitTitle) + '</h2><p class="band-head__lead">' + esc(gv.publicBenefitBody) + '</p></div></div>' +
           '<div class="btn-group"><a class="btn btn--crimson btn--sm" href="../projects/">' + esc(gv.publicBenefitPrimaryCta) + '</a>' +
-          '<a class="btn btn--outline btn--sm" href="../contact/">' + esc(gv.publicBenefitSecondaryCta) + '</a></div>',
+          '<a class="btn btn--outline btn--sm" href="../contact/">' + esc(gv.publicBenefitSecondaryCta) + '</a>' +
+          (canEdit ? chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-page" data-page="governance"') : '') +
+          '</div>',
         'container--narrow'
+      );
+    }
+
+    var polSec = mainEl.querySelector('[data-ham-region="governance-policies"]');
+    if (polSec) {
+      var pols = (gv.policies || [])
+        .map(function (p, i) {
+          if (p.hidden && !canEdit) return '';
+          var tools = canEdit
+            ? '<div class="ham-ed-toolbar--card">' +
+              chipBtn('✎ ' + tr('btn_edit'), 'data-ed-act="edit-policy" data-idx="' + i + '"', 'ham-ed-chip--primary') +
+              chipBtn('↑', 'data-ed-act="list-op" data-col="gov_policies" data-op="up" data-idx="' + i + '"') +
+              chipBtn('↓', 'data-ed-act="list-op" data-col="gov_policies" data-op="down" data-idx="' + i + '"') +
+              chipBtn(tr('btn_delete'), 'data-ed-act="list-op" data-col="gov_policies" data-op="delete" data-idx="' + i + '"', 'ham-ed-chip--danger') +
+              '</div>'
+            : '';
+          return (
+            '<article class="editorial-card"' + (canEdit ? ' data-ham-editable="1"' : '') + '>' +
+            '<div class="editorial-card__body"><div class="editorial-card__meta">' + esc(p.type) + '</div><h3>' + esc(p.title) + '</h3><p>' + esc(p.status) + '</p></div>' +
+            tools + '</article>'
+          );
+        })
+        .join('');
+      setContainerHtml(
+        polSec,
+        '<div class="band-head"><div class="band-head__copy"><h2>' + esc(gv.policiesTitle) + '</h2><p class="band-head__lead">' + esc(gv.policiesLead) + '</p></div>' +
+          (canEdit ? chipBtn(tr('btn_add_policy'), 'data-ed-act="add-policy"', 'ham-ed-chip--primary') : '') +
+          '</div><div class="grid-3">' + pols + '</div>'
       );
     }
   }
 
   function renderContact(d) {
     var ct = d.contact;
+    var canEdit = editorActive && guardrailUnlocked;
     renderPageHero(d, ct.title, ct.lead, ct.breadcrumb, true);
+
+    var rail = mainEl.querySelector('[data-ham-region="contact-direct"]');
+    if (rail) {
+      var guidance = (ct.guidanceItems || []).map(function (g) { return '<li>' + esc(g) + '</li>'; }).join('');
+      var topBar = canEdit
+        ? '<div class="ham-ed-toolbar">' + chipBtn('✎ ' + tr('btn_edit_direct'), 'data-ed-act="edit-contact-direct"', 'ham-ed-chip--primary') + '</div>'
+        : editorActive
+          ? guardrailBar(ct.directTitle)
+          : '';
+      if (canEdit) rail.setAttribute('data-ham-editable', '1');
+      else rail.removeAttribute('data-ham-editable');
+      rail.innerHTML =
+        topBar +
+        '<h2>' + esc(ct.directTitle) + '</h2>' +
+        '<div class="contact-meta">' +
+        '<div><strong>' + esc(ct.directEmailLabel) + '</strong><p><a href="mailto:' + esc(d.email) + '">' + esc(d.email) + '</a></p></div>' +
+        '<div><strong>' + esc(ct.directLocationLabel) + '</strong><p>' + esc(ct.directLocationValue) + '</p></div>' +
+        '<div><strong>' + esc(ct.directLegalNameLabel) + '</strong><p>' + esc(ct.directLegalNameValue) + '</p></div>' +
+        '<div><strong>' + esc(ct.directStatusLabel) + '</strong><p>' + esc(ct.directStatusValue) + '</p></div>' +
+        '</div><h3>' + esc(ct.guidanceTitle) + '</h3><ul>' + guidance + '</ul>';
+    }
   }
 
   // --------------------------------------------------------------------------
-  // Page Registry & Editable Fields (Side-by-Side UA | EN)
+  // Page Registry & Page Copy Fields
   // --------------------------------------------------------------------------
   var PAGE_REGISTRY = [
     { key: 'home', uk: 'Головна', en: 'Home', path: '', locked: false, photos: ['hero-cambridge-flag.jpg', 'digest-infoham.jpg', 'proj-white-bird.jpg'] },
     { key: 'about', uk: 'Про нас', en: 'About', path: 'about/', locked: false, photos: ['community-vyshyvankas.jpg'] },
     { key: 'team', uk: 'Наша команда', en: 'Our Team', path: 'team/', locked: false, photos: [] },
     { key: 'history', uk: 'Наша історія', en: 'Our History', path: 'history/', locked: false, photos: ['history-banner.jpg', 'history-london-vyshyvanka-2023.jpg', 'history-edutainment-certificate-2024.jpg'] },
-    { key: 'programmes', uk: '6 основних напрямків', en: 'Our Work', path: 'programmes/', locked: false, photos: ['act-integration.jpg', 'act-volunteers-hall.jpg', 'heritage-rushnyk.jpg', 'proj-mandrivka-inperson.jpg', 'act-festivals-women.jpg', 'act-seniors-it.jpg'] },
+    { key: 'programmes', uk: '6 основних напрямків', en: 'Our Work (6 Activities)', path: 'programmes/', locked: false, photos: ['act-integration.jpg', 'act-volunteers-hall.jpg', 'heritage-rushnyk.jpg', 'proj-mandrivka-inperson.jpg', 'act-festivals-women.jpg', 'act-seniors-it.jpg'] },
     { key: 'projects', uk: 'Проєкти (16)', en: 'Projects (16)', path: 'projects/', locked: false, photos: ['proj-coffeehouse.jpg', 'proj-white-bird.jpg', 'proj-mandrivka-3day.jpg', 'proj-mandrivka-inperson.jpg', 'proj-cinema-uccd.jpg', 'act-seniors-it.jpg', 'proj-digital-art.jpg', 'proj-children-heroes.jpg', 'act-children-art.jpg', 'proj-youth-dance.jpg', 'proj-fine-art.jpg', 'proj-festivals-fairs.jpg', 'proj-concerts.jpg', 'proj-seniors-rhythmic.jpg', 'proj-legal-support.jpg', 'proj-charity-aid.jpg'] },
     { key: 'events', uk: 'Події та архів', en: 'Events & Archive', path: 'events/', locked: false, photos: ['proj-coffeehouse.jpg', 'proj-mandrivka-inperson.jpg', 'proj-white-bird.jpg', 'proj-concerts.jpg', 'proj-mandrivka-3day.jpg', 'act-seniors-it.jpg'] },
     { key: 'digest', uk: 'Дайджест громади', en: 'Community Digest', path: 'digest/', locked: false, photos: ['digest-infoham.jpg'] },
@@ -1596,27 +1972,33 @@
         { p: ['home', 'welcomeTitle'], uk: 'Заголовок маршрутів', en: 'Pathways heading', t: 'text' },
         { p: ['home', 'welcomeLead'], uk: 'Опис маршрутів', en: 'Pathways intro', t: 'textarea' },
         { p: ['home', 'activitiesTitle'], uk: 'Заголовок 6 напрямків', en: 'Activities heading', t: 'text' },
+        { p: ['home', 'activitiesLead'], uk: 'Підзаголовок 6 напрямків', en: 'Activities intro', t: 'textarea' },
         { p: ['home', 'projectsTitle'], uk: 'Заголовок проєктів', en: 'Projects heading', t: 'text' },
-        { p: ['home', 'spotlightTitle'], uk: 'Заголовок публікацій', en: 'Publications heading', t: 'text' }
+        { p: ['home', 'spotlightTitle'], uk: 'Заголовок публікацій', en: 'Publications heading', t: 'text' },
+        { p: ['home', 'spotlightLead'], uk: 'Підзаголовок публікацій', en: 'Publications intro', t: 'textarea' }
       ],
       about: [
         { p: ['about', 'title'], uk: 'Заголовок сторінки', en: 'Page title', t: 'text' },
         { p: ['about', 'lead'], uk: 'Підзаголовок', en: 'Page lead', t: 'textarea' },
-        { p: ['about', 'whoTitle'], uk: 'Заголовок «Хто ми»', en: 'Who We Are title', t: 'text' },
-        { p: ['about', 'missionTitle'], uk: 'Заголовок місії', en: 'Mission title', t: 'text' },
+        { p: ['about', 'whoTitle'], uk: 'Заголовок «Хто ми»', en: 'Who We Are heading', t: 'text' },
+        { p: ['about', 'missionTitle'], uk: 'Заголовок місії', en: 'Mission heading', t: 'text' },
         { p: ['about', 'missionBody'], uk: 'Текст місії', en: 'Mission body', t: 'textarea' },
+        { p: ['about', 'galleryTitle'], uk: 'Заголовок фото громади', en: 'Community photo title', t: 'text' },
         { p: ['about', 'galleryCaption'], uk: 'Підпис під фото громади', en: 'Community photo caption', t: 'textarea' }
       ],
       team: [
         { p: ['team', 'title'], uk: 'Заголовок сторінки', en: 'Page title', t: 'text' },
         { p: ['team', 'lead'], uk: 'Вступний опис команди', en: 'Team intro', t: 'textarea' },
         { p: ['team', 'trusteesTitle'], uk: 'Заголовок опікунів', en: 'Trustees heading', t: 'text' },
-        { p: ['team', 'keyPeopleTitle'], uk: 'Заголовок ключових учасників', en: 'Key People heading', t: 'text' }
+        { p: ['team', 'keyPeopleTitle'], uk: 'Заголовок ключових учасників', en: 'Key People heading', t: 'text' },
+        { p: ['team', 'ctaTitle'], uk: 'Заголовок заклику внизу', en: 'Bottom CTA title', t: 'text' },
+        { p: ['team', 'ctaText'], uk: 'Текст заклику внизу', en: 'Bottom CTA body', t: 'textarea' }
       ],
       history: [
         { p: ['history', 'title'], uk: 'Заголовок сторінки', en: 'Page title', t: 'text' },
         { p: ['history', 'lead'], uk: 'Опис архіву історії', en: 'History intro', t: 'textarea' },
         { p: ['history', 'entriesTitle'], uk: 'Заголовок хронології', en: 'Milestones heading', t: 'text' },
+        { p: ['history', 'archiveNoteTitle'], uk: 'Заголовок примітки архіву', en: 'Ongoing archive title', t: 'text' },
         { p: ['history', 'archiveNoteBody'], uk: 'Примітка про наповнення', en: 'Ongoing archive note', t: 'textarea' }
       ],
       programmes: [
@@ -1639,6 +2021,7 @@
         { p: ['digest', 'title'], uk: 'Заголовок Дайджесту', en: 'Digest title', t: 'text' },
         { p: ['digest', 'lead'], uk: 'Опис Дайджесту', en: 'Digest lead', t: 'textarea' },
         { p: ['digest', 'editorsText'], uk: 'Склад редакції', en: 'Editorial team', t: 'text' },
+        { p: ['digest', 'volunteerTitle'], uk: 'Заголовок заклику до авторів', en: 'Contributors heading', t: 'text' },
         { p: ['digest', 'volunteerBody'], uk: 'Заклик до авторів', en: 'Call for contributors', t: 'textarea' }
       ],
       'white-bird': [
@@ -1657,17 +2040,23 @@
         { p: ['donate', 'title'], uk: 'Заголовок сторінки', en: 'Page title', t: 'text' },
         { p: ['donate', 'lead'], uk: 'Вступний опис', en: 'Page lead', t: 'textarea' },
         { p: ['donate', 'membershipBody'], uk: 'Опис членства', en: 'Membership body', t: 'textarea' },
+        { p: ['donate', 'howToGiveTitle'], uk: 'Заголовок внесків', en: 'How to give heading', t: 'text' },
         { p: ['donate', 'howToGiveBody'], uk: 'Інструкція внесків і банківська назва', en: 'How to give & bank notice', t: 'textarea' }
       ],
       governance: [
         { p: ['governance', 'title'], uk: 'Заголовок сторінки', en: 'Page title', t: 'text' },
         { p: ['governance', 'lead'], uk: 'Вступний опис', en: 'Page lead', t: 'textarea' },
+        { p: ['governance', 'statusTitle'], uk: 'Заголовок статусу реєстрації', en: 'Registration status heading', t: 'text' },
         { p: ['governance', 'statusText'], uk: 'Статус реєстрації Charity Commission', en: 'Charity Commission status', t: 'textarea' },
+        { p: ['governance', 'publicBenefitTitle'], uk: 'Заголовок Public Benefit', en: 'Public Benefit heading', t: 'text' },
         { p: ['governance', 'publicBenefitBody'], uk: 'Заява Public Benefit', en: 'Public Benefit statement', t: 'textarea' }
       ],
       contact: [
         { p: ['contact', 'title'], uk: 'Заголовок контактів', en: 'Contact title', t: 'text' },
-        { p: ['contact', 'lead'], uk: 'Вступний текст', en: 'Contact lead', t: 'textarea' }
+        { p: ['contact', 'lead'], uk: 'Вступний текст', en: 'Contact lead', t: 'textarea' },
+        { p: ['contact', 'directLocationValue'], uk: 'Публічна локація', en: 'Public area served', t: 'text' },
+        { p: ['contact', 'directLegalNameValue'], uk: 'Офіційна назва', en: 'Official legal name', t: 'text' },
+        { p: ['contact', 'directStatusValue'], uk: 'Статус реєстрації', en: 'Registration status', t: 'text' }
       ]
     };
     return map[key] || [];
@@ -1692,7 +2081,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // UI Chrome: Top Editor Bar, Password Modal, Drawers, 1-Click Undo Toast
+  // Top Editor Bar (1 Row on Desktop AND 1 Compact Row on 390px Mobile!)
   // --------------------------------------------------------------------------
   function ensureUiRoot() {
     if (uiRoot) return uiRoot;
@@ -1704,15 +2093,14 @@
 
   function syncTopBarHeight() {
     if (!barEl) return;
-    var h = barEl.offsetHeight || 58;
+    var row = barEl.querySelector('.ham-ed-bar__inner');
+    var h = (row ? row.offsetHeight : barEl.offsetHeight) || 50;
     document.documentElement.style.setProperty('--ham-ed-bar-h', h + 'px');
   }
 
   function countNewEnquiries() {
     if (!storeState || !storeState.enquiries) return 0;
-    return storeState.enquiries.filter(function (e) {
-      return e.status === 'new';
-    }).length;
+    return storeState.enquiries.filter(function (e) { return e.status === 'new'; }).length;
   }
 
   function mountEditorBar() {
@@ -1725,32 +2113,40 @@
 
     var newEnq = countNewEnquiries();
     var otherUi = uiLang === 'uk' ? 'en' : 'uk';
+    var countPill = newEnq > 0 ? ' <span class="ham-ed-count">' + newEnq + '</span>' : '';
 
-    barEl.innerHTML =
-      '<div class="ham-ed-bar__inner">' +
-      '<div class="ham-ed-bar__left">' +
-      '<span class="ham-ed-badge"><span class="ham-ed-badge__dot" aria-hidden="true"></span>' + esc(tr('mode_badge')) + '</span>' +
-      '<nav class="ham-ed-nav" aria-label="Editor navigation">' +
+    var navBtns =
       '<button type="button" class="ham-ed-btn" data-ed-act="open-drawer" data-drawer="overview">' + esc(tr('nav_overview')) + '</button>' +
       '<button type="button" class="ham-ed-btn ham-ed-btn--primary" data-ed-act="add-event">' + esc(tr('nav_add_event')) + '</button>' +
       '<button type="button" class="ham-ed-btn" data-ed-act="open-drawer" data-drawer="projects">' + esc(tr('nav_projects')) + '</button>' +
       '<button type="button" class="ham-ed-btn" data-ed-act="open-drawer" data-drawer="pages">' + esc(tr('nav_pages')) + '</button>' +
-      '<button type="button" class="ham-ed-btn" data-ed-act="open-drawer" data-drawer="enquiries">' + esc(tr('nav_enquiries')) +
-      (newEnq > 0 ? ' <span class="ham-ed-count" data-ed-enq-count>' + newEnq + '</span>' : '') + '</button>' +
-      '</nav></div>' +
+      '<button type="button" class="ham-ed-btn" data-ed-act="open-drawer" data-drawer="enquiries">' + esc(tr('nav_enquiries')) + countPill + '</button>';
+
+    barEl.innerHTML =
+      '<div class="ham-ed-bar__inner">' +
+      '<div class="ham-ed-bar__left">' +
+      '<span class="ham-ed-badge"><span class="ham-ed-badge__dot" aria-hidden="true"></span><span class="ham-ed-badge__text">' + esc(tr('mode_badge')) + '</span></span>' +
+      '<button type="button" class="ham-ed-btn ham-ed-mob-toggle" data-ed-act="toggle-mob-menu" aria-expanded="false">' + esc(tr('menu_mob')) + countPill + '</button>' +
+      '<button type="button" class="ham-ed-btn ham-ed-btn--primary ham-ed-mob-toggle" data-ed-act="add-event">' + esc(tr('nav_add_event')) + '</button>' +
+      '<nav class="ham-ed-nav" aria-label="Editor navigation">' + navBtns + '</nav>' +
+      '</div>' +
       '<div class="ham-ed-bar__right">' +
-      '<button type="button" class="ham-ed-btn" data-ed-act="open-drawer" data-drawer="help">' + esc(tr('btn_help')) + '</button>' +
+      '<button type="button" class="ham-ed-btn" data-ed-act="open-drawer" data-drawer="help" aria-label="' + esc(tr('btn_help')) + '">?<span class="ham-ed-hide-sm"> ' + esc(tr('btn_help').replace(/^\?\s*/, '')) + '</span></button>' +
       '<button type="button" class="ham-ed-btn" data-ed-act="switch-ui-lang">' + (otherUi === 'en' ? 'EN' : 'UA') + '</button>' +
       '<button type="button" class="ham-ed-btn" data-ed-act="exit-editor">' + esc(tr('btn_exit')) + '</button>' +
-      '</div></div>';
+      '</div></div>' +
+      '<div class="ham-ed-mob-panel" id="ham-ed-mob-panel">' + navBtns + '</div>';
 
     uiRoot.appendChild(barEl);
     syncTopBarHeight();
   }
 
-  function updateTopBarCounts() {
+  function closeMobPanel() {
     if (!barEl) return;
-    mountEditorBar();
+    var p = barEl.querySelector('#ham-ed-mob-panel');
+    var t = barEl.querySelector('[data-ed-act="toggle-mob-menu"]');
+    if (p) p.classList.remove('is-open');
+    if (t) t.setAttribute('aria-expanded', 'false');
   }
 
   function showUndoToast(message, revId) {
@@ -1770,16 +2166,12 @@
       (revId ? '<button type="button" class="ham-ed-btn ham-ed-btn--sm" data-ed-act="undo-rev" data-rev="' + revId + '">' + esc(tr('btn_undo')) + '</button>' : '') +
       '<button type="button" class="ham-ed-btn ham-ed-btn--sm" data-ed-act="dismiss-toast">✕</button>' +
       '</div>';
-    toastTimer = setTimeout(function () {
-      if (toastEl) toastEl.hidden = true;
-    }, 12000);
+    toastTimer = setTimeout(function () { if (toastEl) toastEl.hidden = true; }, 12000);
   }
 
   function closeActiveModal(force) {
     if (!activeBackdrop) return;
-    if (!force && dirtyForm && !window.confirm(tr('unsaved_confirm'))) {
-      return;
-    }
+    if (!force && dirtyForm && !window.confirm(tr('unsaved_confirm'))) return;
     dirtyForm = false;
     activeBackdrop.remove();
     activeBackdrop = null;
@@ -1787,16 +2179,14 @@
 
   function openModalBox(title, bodyHtml, onMount) {
     closeActiveModal(true);
+    closeMobPanel();
     ensureUiRoot();
     var bd = document.createElement('div');
     bd.className = 'ham-ed-backdrop';
     bd.innerHTML =
       '<div class="ham-ed-modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
-      '<h2 style="margin:0 0 0.5rem;font-size:1.25rem;color:#102033;font-family:var(--font-sans,Inter,sans-serif);">' + esc(title) + '</h2>' +
-      bodyHtml + '</div>';
-    bd.addEventListener('click', function (ev) {
-      if (ev.target === bd) closeActiveModal(false);
-    });
+      '<h2 class="ham-ed-modal__title">' + esc(title) + '</h2>' + bodyHtml + '</div>';
+    bd.addEventListener('click', function (ev) { if (ev.target === bd) closeActiveModal(false); });
     uiRoot.appendChild(bd);
     activeBackdrop = bd;
     if (onMount) onMount(bd);
@@ -1804,6 +2194,7 @@
 
   function openDrawer(title, bodyHtml, footHtml, onMount) {
     closeActiveModal(true);
+    closeMobPanel();
     ensureUiRoot();
     var bd = document.createElement('div');
     bd.className = 'ham-ed-backdrop ham-ed-backdrop--drawer';
@@ -1814,21 +2205,14 @@
       '<div class="ham-ed-drawer__body">' + bodyHtml + '</div>' +
       (footHtml ? '<div class="ham-ed-drawer__foot">' + footHtml + '</div>' : '') +
       '</div>';
-    bd.addEventListener('click', function (ev) {
-      if (ev.target === bd) closeActiveModal(false);
-    });
+    bd.addEventListener('click', function (ev) { if (ev.target === bd) closeActiveModal(false); });
     uiRoot.appendChild(bd);
     activeBackdrop = bd;
 
     bd.querySelectorAll('form').forEach(function (f) {
-      f.addEventListener('input', function () {
-        dirtyForm = true;
-      });
-      f.addEventListener('change', function () {
-        dirtyForm = true;
-      });
+      f.addEventListener('input', function () { dirtyForm = true; });
+      f.addEventListener('change', function () { dirtyForm = true; });
     });
-
     if (onMount) onMount(bd);
   }
 
@@ -1843,7 +2227,7 @@
       '<div class="ham-ed-field"><label for="ham-pw-input">' + esc(tr('login_placeholder')) + '</label>' +
       '<input id="ham-pw-input" name="password" type="password" autocomplete="current-password" required></div>' +
       '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;">' +
-      '<button type="submit" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg" style="flex:1;">' + esc(tr('login_submit')) + '</button>' +
+      '<button type="submit" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('login_submit')) + '</button>' +
       '<button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('login_cancel')) + '</button>' +
       '</div></form>';
 
@@ -1860,13 +2244,10 @@
           errBox.hidden = false;
           return;
         }
-        var pw = String(input.value || '');
-        sha256Hex(AUTH_SALT + pw).then(function (digest) {
+        sha256Hex(AUTH_SALT + String(input.value || '')).then(function (digest) {
           if (digest === AUTH_HASH) {
             wrongAttempts = 0;
-            try {
-              sessionStorage.setItem(SESSION_KEY, '1');
-            } catch (e) {}
+            try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (e) {}
             closeActiveModal(true);
             activateEditorMode();
           } else {
@@ -1901,10 +2282,7 @@
     editorActive = false;
     document.documentElement.classList.remove('ham-editor-on');
     document.documentElement.style.removeProperty('--ham-ed-bar-h');
-    if (barEl) {
-      barEl.remove();
-      barEl = null;
-    }
+    if (barEl) { barEl.remove(); barEl = null; }
     if (toastEl) toastEl.hidden = true;
     try {
       sessionStorage.removeItem(SESSION_KEY);
@@ -1915,15 +2293,13 @@
   }
 
   // --------------------------------------------------------------------------
-  // Drawer 1: Overview (5 Big Quick Actions, Live Counters, Revisions, Backup)
+  // Drawer 1: Balanced Overview (1 Full-Width Primary + 2x2 Grid + Separated Danger Zone)
   // --------------------------------------------------------------------------
   function openOverviewDrawer() {
     var upcoming = ((storeState.en.eventsPage && storeState.en.eventsPage.events) || []).filter(function (e) {
       return !e.hidden && e.section !== 'archive';
     }).length;
-    var activeProj = (storeState.en.projects || []).filter(function (p) {
-      return !p.hidden;
-    }).length;
+    var activeProj = (storeState.en.projects || []).filter(function (p) { return !p.hidden; }).length;
     var newEnq = countNewEnquiries();
     var revCount = (storeState.revisions || []).length;
 
@@ -1942,11 +2318,16 @@
       '<button type="button" class="ham-ed-quick-tile" data-ed-act="open-drawer" data-drawer="projects"><span class="ham-ed-quick-tile__title">' + esc(tr('qa_proj_t')) + '</span><span class="ham-ed-quick-tile__desc">' + esc(tr('qa_proj_d')) + '</span></button>' +
       '<button type="button" class="ham-ed-quick-tile" data-ed-act="open-drawer" data-drawer="enquiries"><span class="ham-ed-quick-tile__title">' + esc(tr('qa_enq_t')) + ' (' + newEnq + ')</span><span class="ham-ed-quick-tile__desc">' + esc(tr('qa_enq_d')) + '</span></button>' +
       '</div>' +
-      '<h3 style="margin:1.1rem 0 0.65rem;font-size:15px;color:#102033;font-family:var(--font-sans,Inter,sans-serif);">' + esc(tr('tools_title')) + '</h3>' +
+      '<div class="ham-ed-section-divider">' +
+      '<h3 style="margin:0 0 0.45rem;font-size:15px;color:#102033;font-family:var(--font-sans,Inter,sans-serif);">' + esc(tr('tools_title')) + '</h3>' +
+      '<p class="ham-ed-hint" style="margin-bottom:0.8rem;">' + esc(tr('persistence_note')) + '</p>' +
       '<div style="display:flex;flex-wrap:wrap;gap:0.45rem;">' +
       '<button type="button" class="ham-ed-btn" data-ed-act="open-drawer" data-drawer="revisions">' + esc(tr('btn_revisions')) + ' (' + revCount + ')</button>' +
       '<button type="button" class="ham-ed-btn" data-ed-act="export-json">' + esc(tr('btn_export')) + '</button>' +
       '<label class="ham-ed-btn" style="cursor:pointer;">' + esc(tr('btn_import')) + '<input type="file" accept="application/json" data-ed-import hidden></label>' +
+      '</div></div>' +
+      '<div class="ham-ed-danger-zone">' +
+      '<div><strong style="font-size:13.5px;color:#861626;">' + esc(tr('danger_title')) + '</strong><p class="ham-ed-hint">' + esc(tr('danger_desc')) + '</p></div>' +
       '<button type="button" class="ham-ed-btn ham-ed-btn--danger" data-ed-act="reset-site">' + esc(tr('btn_reset')) + '</button>' +
       '</div>';
 
@@ -1962,10 +2343,7 @@
               var parsed = JSON.parse(String(r.result || ''));
               if (!parsed.en || !parsed.uk) throw new Error('bad');
               var err = validateContent(parsed.en, parsed.uk);
-              if (err) {
-                window.alert(err);
-                return;
-              }
+              if (err) { window.alert(err); return; }
               storeState.en = sanitizeTree(parsed.en);
               storeState.uk = sanitizeTree(parsed.uk);
               storeState.photos = parsed.photos || {};
@@ -1987,7 +2365,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // Drawer 2: 3-Click Add / Edit Event (Auto .ics + Google Calendar + Photo)
+  // Drawer 2: 3-Click Add / Edit Event (100% Translated + Aligned 2-Col Inputs)
   // --------------------------------------------------------------------------
   function openEventForm(editIdx) {
     var isEdit = typeof editIdx === 'number' && editIdx >= 0;
@@ -1999,21 +2377,16 @@
     var body =
       '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
       '<form id="ham-event-form">' +
+      pairRow({ id: 'ev_t', nameUk: 'title_uk', nameEn: 'title_en', lblUk: tr('lbl_title_uk'), lblEn: tr('lbl_title_en'), valUk: evUk ? evUk.title : '', valEn: evEn ? evEn.title : '', required: true }) +
       '<div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="ev_tuk">Назва події (UA)</label><input id="ev_tuk" name="title_uk" type="text" required value="' + esc(evUk ? evUk.title : '') + '"></div>' +
-      '<div class="ham-ed-field"><label for="ev_ten">Event title (EN) <button type="button" class="ham-ed-btn ham-ed-btn--sm" data-copy-from="ev_tuk" data-copy-to="ev_ten">' + esc(tr('btn_copy_ua')) + '</button></label><input id="ev_ten" name="title_en" type="text" value="' + esc(evEn ? evEn.title : '') + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="ev_start">Date &amp; time <span class="ham-ed-tip" title="' + esc(tr('tip_ics')) + '">?</span></label><input id="ev_start" name="start_dt" type="datetime-local" value="' + esc(dtDefault) + '"></div>' +
-      '<div class="ham-ed-field"><label for="ev_end">End time (optional)</label><input id="ev_end" name="end_dt" type="datetime-local" value="' + esc(dtEndDefault) + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="ev_vuk">Місце проведення (UA)</label><input id="ev_vuk" name="venue_uk" type="text" placeholder="Cambridge Central Library" value="' + esc(evUk ? evUk.venue : '') + '"></div>' +
-      '<div class="ham-ed-field"><label for="ev_ven">Venue (EN) <button type="button" class="ham-ed-btn ham-ed-btn--sm" data-copy-from="ev_vuk" data-copy-to="ev_ven">' + esc(tr('btn_copy_ua')) + '</button></label><input id="ev_ven" name="venue_en" type="text" placeholder="Cambridge Central Library" value="' + esc(evEn ? evEn.venue : '') + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="ev_suk">Короткий опис (UA)</label><textarea id="ev_suk" name="summary_uk" required>' + esc(evUk ? evUk.summary : '') + '</textarea></div>' +
-      '<div class="ham-ed-field"><label for="ev_sen">Short summary (EN) <button type="button" class="ham-ed-btn ham-ed-btn--sm" data-copy-from="ev_suk" data-copy-to="ev_sen">' + esc(tr('btn_copy_ua')) + '</button></label><textarea id="ev_sen" name="summary_en">' + esc(evEn ? evEn.summary : '') + '</textarea></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="ev_photo">Photo (optional) <span class="ham-ed-tip" title="' + esc(tr('tip_photo')) + '">?</span></label><input id="ev_photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><p id="ev_photo_info" class="ham-ed-hint"></p></div>' +
-      '<div class="ham-ed-field" style="justify-content:center;"><label class="ham-ed-checkbox"><input type="checkbox" name="show_home" value="1"' + (evEn && evEn.showOnHome ? ' checked' : '') + '> ' + esc(tr('btn_home_off')) + '</label></div>' +
+      '<div class="ham-ed-field"><div class="ham-ed-field__head"><label for="ev_start">' + esc(tr('lbl_start_dt')) + ' <span class="ham-ed-tip" title="' + esc(tr('tip_ics')) + '">?</span></label></div><input id="ev_start" name="start_dt" type="datetime-local" value="' + esc(dtDefault) + '"></div>' +
+      '<div class="ham-ed-field"><div class="ham-ed-field__head"><label for="ev_end">' + esc(tr('lbl_end_dt')) + '</label></div><input id="ev_end" name="end_dt" type="datetime-local" value="' + esc(dtEndDefault) + '"></div>' +
+      '</div>' +
+      pairRow({ id: 'ev_v', nameUk: 'venue_uk', nameEn: 'venue_en', lblUk: tr('lbl_venue_uk'), lblEn: tr('lbl_venue_en'), valUk: evUk ? evUk.venue : '', valEn: evEn ? evEn.venue : '', phUk: tr('ph_venue_uk'), phEn: tr('ph_venue_en') }) +
+      pairRow({ id: 'ev_s', nameUk: 'summary_uk', nameEn: 'summary_en', lblUk: tr('lbl_summary_uk'), lblEn: tr('lbl_summary_en'), valUk: evUk ? evUk.summary : '', valEn: evEn ? evEn.summary : '', type: 'textarea', required: true }) +
+      '<div class="ham-ed-grid-2">' +
+      '<div class="ham-ed-field"><div class="ham-ed-field__head"><label for="ev_photo">' + esc(tr('lbl_photo_opt')) + ' <span class="ham-ed-tip" title="' + esc(tr('tip_photo')) + '">?</span></label></div><input id="ev_photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><p id="ev_photo_info" class="ham-ed-hint"></p></div>' +
+      '<div class="ham-ed-field"><div class="ham-ed-field__head"><span></span></div><label class="ham-ed-checkbox"><input type="checkbox" name="show_home" value="1"' + (evEn && evEn.showOnHome ? ' checked' : '') + '><span>' + esc(tr('btn_home_off')) + '</span></label></div>' +
       '</div></form>';
 
     var foot =
@@ -2030,15 +2403,10 @@
       photoInput.addEventListener('change', function () {
         var f = photoInput.files && photoInput.files[0];
         if (!f) return;
-        optimizeImageFile(f)
-          .then(function (opt) {
-            optimizedPhoto = opt;
-            photoInfo.textContent = 'OK: ' + opt.width + 'x' + opt.height + 'px (' + opt.sizeKb + ' KB)';
-          })
-          .catch(function (e) {
-            errBox.textContent = e.message;
-            errBox.hidden = false;
-          });
+        optimizeImageFile(f).then(function (opt) {
+          optimizedPhoto = opt;
+          photoInfo.textContent = 'OK: ' + opt.width + 'x' + opt.height + 'px (' + opt.sizeKb + ' KB)';
+        }).catch(function (e) { errBox.textContent = e.message; errBox.hidden = false; });
       });
 
       form.addEventListener('submit', function (ev) {
@@ -2061,9 +2429,7 @@
         var endDate = dtEndVal ? new Date(dtEndVal) : new Date(startDate.getTime() + 7200000);
         if (isNaN(endDate.getTime())) endDate = new Date(startDate.getTime() + 7200000);
 
-        function toIcs(dObj) {
-          return dObj.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-        }
+        function toIcs(dObj) { return dObj.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'; }
         var dateLabelEn = startDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
         var dateLabelUk = startDate.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long', year: 'numeric' });
         var slug = isEdit ? evEn.slug : slugify(tEn, 'event') + '-' + startDate.toISOString().slice(0, 10).replace(/-/g, '');
@@ -2075,52 +2441,15 @@
               imgFile = 'event-' + slug + '.jpg';
               photos[imgFile] = optimizedPhoto.dataUrl;
             }
-            var objEn = {
-              slug: slug,
-              section: isEdit ? evEn.section : 'upcoming',
-              showOnHome: showHome,
-              title: tEn,
-              dateLabel: isEdit && !dtStartVal ? evEn.dateLabel : dateLabelEn,
-              venue: vEn,
-              image: imgFile,
-              imageAlt: tEn + ' - Ukrainian HAM Cambridge',
-              startIso: startDate.toISOString(),
-              endIso: endDate.toISOString(),
-              icsStart: toIcs(startDate),
-              icsEnd: toIcs(endDate),
-              summary: sEn
-            };
-            var objUk = {
-              slug: slug,
-              section: isEdit ? evUk.section : 'upcoming',
-              showOnHome: showHome,
-              title: tUk,
-              dateLabel: isEdit && !dtStartVal ? evUk.dateLabel : dateLabelUk,
-              venue: vUk,
-              image: imgFile,
-              imageAlt: tUk + ' - Ukrainian HAM Кембридж',
-              startIso: startDate.toISOString(),
-              endIso: endDate.toISOString(),
-              icsStart: toIcs(startDate),
-              icsEnd: toIcs(endDate),
-              summary: sUk
-            };
-            if (isEdit) {
-              en.eventsPage.events[editIdx] = objEn;
-              uk.eventsPage.events[editIdx] = objUk;
-            } else {
-              en.eventsPage.events.unshift(objEn);
-              uk.eventsPage.events.unshift(objUk);
-            }
+            var objEn = { slug: slug, section: isEdit ? evEn.section : 'upcoming', showOnHome: showHome, title: tEn, dateLabel: isEdit && !dtStartVal ? evEn.dateLabel : dateLabelEn, venue: vEn, image: imgFile, imageAlt: tEn + ' - Ukrainian HAM Cambridge', startIso: startDate.toISOString(), endIso: endDate.toISOString(), icsStart: toIcs(startDate), icsEnd: toIcs(endDate), summary: sEn };
+            var objUk = { slug: slug, section: isEdit ? evUk.section : 'upcoming', showOnHome: showHome, title: tUk, dateLabel: isEdit && !dtStartVal ? evUk.dateLabel : dateLabelUk, venue: vUk, image: imgFile, imageAlt: tUk + ' - Ukrainian HAM Кембридж', startIso: startDate.toISOString(), endIso: endDate.toISOString(), icsStart: toIcs(startDate), icsEnd: toIcs(endDate), summary: sUk };
+            if (isEdit) { en.eventsPage.events[editIdx] = objEn; uk.eventsPage.events[editIdx] = objUk; }
+            else { en.eventsPage.events.unshift(objEn); uk.eventsPage.events.unshift(objUk); }
           },
           (isEdit ? 'Оновлено подію: ' : 'Додано подію: ') + tUk,
           (isEdit ? 'Updated event: ' : 'Added event: ') + tEn
         ).then(function (res) {
-          if (!res.ok) {
-            errBox.textContent = res.error;
-            errBox.hidden = false;
-            return;
-          }
+          if (!res.ok) { errBox.textContent = res.error; errBox.hidden = false; return; }
           dirtyForm = false;
           closeActiveModal(true);
         });
@@ -2129,103 +2458,15 @@
   }
 
   // --------------------------------------------------------------------------
-  // Drawer 3: Projects / History / Digest / White Bird Manager + Item Forms
+  // Drawer 3: Projects / History / Digest / White Bird Hub (With Thumbnails + Photo + Delete)
   // --------------------------------------------------------------------------
-  function openProjectForm(editIdx) {
-    var isEdit = typeof editIdx === 'number' && editIdx >= 0;
-    var pEn = isEdit ? storeState.en.projects[editIdx] : null;
-    var pUk = isEdit ? storeState.uk.projects[editIdx] : null;
-
-    var body =
-      '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
-      '<form id="ham-proj-form">' +
-      '<div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="pr_tuk">Назва проєкту (UA)</label><input id="pr_tuk" name="title_uk" type="text" required value="' + esc(pUk ? pUk.title : '') + '"></div>' +
-      '<div class="ham-ed-field"><label for="pr_ten">Project title (EN) <button type="button" class="ham-ed-btn ham-ed-btn--sm" data-copy-from="pr_tuk" data-copy-to="pr_ten">' + esc(tr('btn_copy_ua')) + '</button></label><input id="pr_ten" name="title_en" type="text" value="' + esc(pEn ? pEn.title : '') + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="pr_puk">Період / місце (UA)</label><input id="pr_puk" name="period_uk" type="text" placeholder="2026 - дотепер" value="' + esc(pUk ? pUk.period || '' : '') + '"></div>' +
-      '<div class="ham-ed-field"><label for="pr_pen">Period / place (EN)</label><input id="pr_pen" name="period_en" type="text" placeholder="2026 - present" value="' + esc(pEn ? pEn.period || '' : '') + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="pr_suk">Короткий опис (UA)</label><textarea id="pr_suk" name="summary_uk" required>' + esc(pUk ? pUk.summary : '') + '</textarea></div>' +
-      '<div class="ham-ed-field"><label for="pr_sen">Short summary (EN) <button type="button" class="ham-ed-btn ham-ed-btn--sm" data-copy-from="pr_suk" data-copy-to="pr_sen">' + esc(tr('btn_copy_ua')) + '</button></label><textarea id="pr_sen" name="summary_en">' + esc(pEn ? pEn.summary : '') + '</textarea></div>' +
-      '</div><div class="ham-ed-field"><label for="pr_photo">Photo (optional) <span class="ham-ed-tip" title="' + esc(tr('tip_photo')) + '">?</span></label><input id="pr_photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><p id="pr_photo_info" class="ham-ed-hint"></p></div>' +
-      '</form>';
-
-    var foot =
-      '<button type="submit" form="ham-proj-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button>' +
-      '<button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
-
-    openDrawer(isEdit ? tr('btn_edit') : tr('btn_add_project'), body, foot, function (bd) {
-      var form = bd.querySelector('#ham-proj-form');
-      var errBox = bd.querySelector('#ham-form-err');
-      var photoInput = bd.querySelector('#pr_photo');
-      var photoInfo = bd.querySelector('#pr_photo_info');
-      var optimized = null;
-
-      photoInput.addEventListener('change', function () {
-        var f = photoInput.files && photoInput.files[0];
-        if (!f) return;
-        optimizeImageFile(f)
-          .then(function (opt) {
-            optimized = opt;
-            photoInfo.textContent = 'OK: ' + opt.width + 'x' + opt.height + 'px (' + opt.sizeKb + ' KB)';
-          })
-          .catch(function (e) {
-            errBox.textContent = e.message;
-            errBox.hidden = false;
-          });
-      });
-
-      form.addEventListener('submit', function (ev) {
-        ev.preventDefault();
-        var fd = new FormData(form);
-        var tUk = String(fd.get('title_uk') || '').trim();
-        var tEn = String(fd.get('title_en') || '').trim() || tUk;
-        var pUkV = String(fd.get('period_uk') || '').trim();
-        var pEnV = String(fd.get('period_en') || '').trim() || pUkV;
-        var sUk = String(fd.get('summary_uk') || '').trim();
-        var sEn = String(fd.get('summary_en') || '').trim() || sUk;
-        var id = isEdit ? pEn.id : slugify(tEn, 'project');
-        var img = isEdit ? pEn.image : 'proj-fine-art.jpg';
-
-        commitChange(
-          function (en, uk, photos) {
-            if (optimized) {
-              img = isEdit ? pEn.image : 'proj-' + id + '-' + Date.now() + '.jpg';
-              photos[img] = optimized.dataUrl;
-            }
-            var oEn = { id: id, title: tEn, period: pEnV, category: 'community-development', image: img, imageAlt: tEn + ' - Ukrainian HAM Cambridge', summary: sEn, hidden: isEdit ? !!pEn.hidden : false };
-            var oUk = { id: id, title: tUk, period: pUkV, category: 'community-development', image: img, imageAlt: tUk + ' - Ukrainian HAM Кембридж', summary: sUk, hidden: isEdit ? !!pUk.hidden : false };
-            if (isEdit) {
-              en.projects[editIdx] = oEn;
-              uk.projects[editIdx] = oUk;
-            } else {
-              en.projects.push(oEn);
-              uk.projects.push(oUk);
-            }
-          },
-          (isEdit ? 'Оновлено проєкт: ' : 'Додано проєкт: ') + tUk,
-          (isEdit ? 'Updated project: ' : 'Added project: ') + tEn
-        ).then(function (res) {
-          if (!res.ok) {
-            errBox.textContent = res.error;
-            errBox.hidden = false;
-            return;
-          }
-          dirtyForm = false;
-          closeActiveModal(true);
-        });
-      });
-    });
-  }
-
   function openProjectsHubDrawer(activeTab) {
     var tab = activeTab || 'projects';
     var tabs = [
-      { k: 'projects', l: uiLang === 'uk' ? '16 Проєктів' : '16 Projects' },
-      { k: 'history', l: uiLang === 'uk' ? 'Наша історія' : 'Our History' },
-      { k: 'digest', l: uiLang === 'uk' ? 'Дайджест' : 'Digest' },
-      { k: 'white_bird', l: uiLang === 'uk' ? 'Білий Птах' : 'White Bird' }
+      { k: 'projects', l: tr('tab_projects') },
+      { k: 'history', l: tr('tab_history') },
+      { k: 'digest', l: tr('tab_digest') },
+      { k: 'white_bird', l: tr('tab_white_bird') }
     ];
 
     var listEn = tab === 'projects' ? storeState.en.projects : tab === 'history' ? storeState.en.history.entries : tab === 'digest' ? storeState.en.digest.rubrics : storeState.en.whiteBird.pillars;
@@ -2237,27 +2478,42 @@
           ? '<button type="button" class="ham-ed-btn ham-ed-btn--primary" data-ed-act="add-history">' + esc(tr('btn_add_milestone')) + '</button>'
           : '<button type="button" class="ham-ed-btn ham-ed-btn--primary" data-ed-act="add-simple" data-col="' + tab + '">' + esc(tab === 'digest' ? tr('btn_add_rubric') : tr('btn_add_stage')) + '</button>';
 
+    function resolveHubThumb(item) {
+      if (tab === 'projects') return item.image || 'proj-fine-art.jpg';
+      if (tab === 'history') {
+        var m0 = item.media && item.media[0];
+        if (m0) return m0.type === 'video' ? (m0.poster || 'history-banner.jpg') : (m0.src || 'history-banner.jpg');
+        return 'history-banner.jpg';
+      }
+      return tab === 'digest' ? 'digest-infoham.jpg' : 'proj-white-bird.jpg';
+    }
+
     var rowsHtml = (listEn || [])
       .map(function (itemEn, i) {
         var itemUk = (listUk && listUk[i]) || itemEn;
         var title = uiLang === 'en' ? itemEn.title : itemUk.title;
-        var thumb = itemEn.image ? '<img class="ham-ed-row__thumb" src="' + esc(resolveImageSrc(itemEn.image)) + '" alt="">' : '';
+        var thumbFile = resolveHubThumb(itemEn);
         var editAttr =
           tab === 'projects'
             ? 'data-ed-act="edit-project" data-idx="' + i + '"'
             : tab === 'history'
               ? 'data-ed-act="edit-history" data-idx="' + i + '"'
               : 'data-ed-act="edit-simple" data-col="' + tab + '" data-idx="' + i + '"';
+        var photoBtn = tab === 'projects'
+          ? '<button type="button" class="ham-ed-btn ham-ed-btn--sm" data-ed-act="replace-photo" data-file="' + esc(thumbFile) + '" title="' + esc(tr('btn_replace_photo')) + '">📷</button>'
+          : '';
         return (
           '<div class="ham-ed-row' + (itemEn.hidden ? ' ham-ed-hidden-card' : '') + '"><div class="ham-ed-row__main">' +
-          thumb +
+          '<img class="ham-ed-row__thumb" src="' + esc(resolveImageSrc(thumbFile)) + '" alt="">' +
           '<div><p class="ham-ed-row__title">' + (i + 1) + '. ' + esc(title) + '</p>' +
           '<p class="ham-ed-row__meta"><span class="ham-ed-pill ham-ed-pill--ok">UA ✓</span> <span class="ham-ed-pill ham-ed-pill--ok">EN ✓</span></p></div></div>' +
           '<div class="ham-ed-row__actions">' +
           '<button type="button" class="ham-ed-btn ham-ed-btn--sm" ' + editAttr + '>' + esc(tr('btn_edit')) + '</button>' +
+          photoBtn +
           '<button type="button" class="ham-ed-btn ham-ed-btn--sm" data-ed-act="list-op" data-col="' + tab + '" data-op="up" data-idx="' + i + '" data-reopen-hub="' + tab + '">↑</button>' +
           '<button type="button" class="ham-ed-btn ham-ed-btn--sm" data-ed-act="list-op" data-col="' + tab + '" data-op="down" data-idx="' + i + '" data-reopen-hub="' + tab + '">↓</button>' +
           '<button type="button" class="ham-ed-btn ham-ed-btn--sm" data-ed-act="list-op" data-col="' + tab + '" data-op="toggle_hide" data-idx="' + i + '" data-reopen-hub="' + tab + '">' + esc(itemEn.hidden ? tr('btn_show') : tr('btn_hide')) + '</button>' +
+          '<button type="button" class="ham-ed-btn ham-ed-btn--sm ham-ed-btn--danger" data-ed-act="list-op" data-col="' + tab + '" data-op="delete" data-idx="' + i + '" data-reopen-hub="' + tab + '">' + esc(tr('btn_delete')) + '</button>' +
           '</div></div>'
         );
       })
@@ -2269,31 +2525,32 @@
       })
       .join('');
 
-    var body =
-      '<div class="ham-ed-tabs">' + tabsHtml + '</div>' +
-      '<div style="margin-bottom:0.85rem;">' + addBtn + '</div>' +
-      '<div class="ham-ed-rows">' + rowsHtml + '</div>';
-
-    openDrawer(tr('nav_projects'), body, '');
+    openDrawer(tr('nav_projects'), '<div class="ham-ed-tabs">' + tabsHtml + '</div><div style="margin-bottom:0.85rem;">' + addBtn + '</div><div class="ham-ed-rows">' + rowsHtml + '</div>', '');
   }
 
   // --------------------------------------------------------------------------
-  // Drawer 4: Pages & Photos (Side-by-Side UA | EN + 1-Click Photo Grid)
+  // Drawer 4: Clean Pages & Photos Drawer (Dropdown Picker - Zero Wrapping!)
   // --------------------------------------------------------------------------
   function openPagesDrawer(targetPageKey, focusSection) {
     var key = targetPageKey || pageKey;
     var meta = PAGE_REGISTRY[0];
     for (var i = 0; i < PAGE_REGISTRY.length; i++) {
-      if (PAGE_REGISTRY[i].key === key) {
-        meta = PAGE_REGISTRY[i];
-        break;
-      }
+      if (PAGE_REGISTRY[i].key === key) { meta = PAGE_REGISTRY[i]; break; }
     }
 
-    var tabsHtml = PAGE_REGISTRY.map(function (p) {
-      var lbl = (uiLang === 'en' ? p.en : p.uk) + (p.locked ? ' 🔒' : '');
-      return '<button type="button" class="ham-ed-tab' + (p.key === key ? ' is-active' : '') + '" data-ed-act="open-drawer" data-drawer="pages" data-page="' + p.key + '">' + esc(lbl) + '</button>';
+    var optionsHtml = PAGE_REGISTRY.map(function (p) {
+      var lockMark = p.locked && !guardrailUnlocked ? ' 🔒' : '';
+      var lbl = (uiLang === 'en' ? p.en : p.uk) + lockMark;
+      return '<option value="' + p.key + '"' + (p.key === key ? ' selected' : '') + '>' + esc(lbl) + '</option>';
     }).join('');
+
+    var pageHref = rootRel + siteLang + '/' + meta.path;
+    var pickerHtml =
+      '<div class="ham-ed-page-picker">' +
+      '<label for="ham-page-select" style="font-size:13px;font-weight:700;color:#102033;">' + esc(tr('select_page_lbl')) + ':</label>' +
+      '<select id="ham-page-select">' + optionsHtml + '</select>' +
+      '<a class="ham-ed-btn ham-ed-btn--sm" href="' + esc(pageHref) + '">' + esc(tr('btn_open_page')) + '</a>' +
+      '</div>';
 
     var lockedBlock = meta.locked && !guardrailUnlocked;
     var formHtml = '';
@@ -2309,25 +2566,25 @@
           var vEn = getNested(storeState.en, f.p);
           var lbl = uiLang === 'en' ? f.en : f.uk;
           var enPill = vEn.trim() ? '<span class="ham-ed-pill ham-ed-pill--ok">EN ✓</span>' : '<span class="ham-ed-pill ham-ed-pill--warn">EN !</span>';
-          var ctrlUk =
-            f.t === 'textarea'
-              ? '<textarea id="pf_uk_' + idx + '" name="uk_' + idx + '">' + esc(vUk) + '</textarea>'
-              : '<input id="pf_uk_' + idx + '" name="uk_' + idx + '" type="text" value="' + esc(vUk) + '">';
-          var ctrlEn =
-            f.t === 'textarea'
-              ? '<textarea id="pf_en_' + idx + '" name="en_' + idx + '">' + esc(vEn) + '</textarea>'
-              : '<input id="pf_en_' + idx + '" name="en_' + idx + '" type="text" value="' + esc(vEn) + '">';
           return (
             '<div class="ham-ed-pair"><div class="ham-ed-pair__head"><span class="ham-ed-pair__title">' + esc(lbl) + '</span>' +
-            '<div style="display:flex;gap:0.35rem;align-items:center;"><span class="ham-ed-pill ham-ed-pill--ok">UA ✓</span>' + enPill +
-            '<button type="button" class="ham-ed-btn ham-ed-btn--sm" data-copy-from="pf_uk_' + idx + '" data-copy-to="pf_en_' + idx + '">' + esc(tr('btn_copy_ua')) + '</button></div></div>' +
-            '<div class="ham-ed-grid-2"><div class="ham-ed-field"><label for="pf_uk_' + idx + '">Українська (UA)</label>' + ctrlUk + '</div>' +
-            '<div class="ham-ed-field"><label for="pf_en_' + idx + '">English (EN)</label>' + ctrlEn + '</div></div></div>'
+            '<div style="display:flex;gap:0.35rem;align-items:center;"><span class="ham-ed-pill ham-ed-pill--ok">UA ✓</span>' + enPill + '</div></div>' +
+            pairRow({ id: 'pf_' + idx, nameUk: 'uk_' + idx, nameEn: 'en_' + idx, lblUk: 'UA', lblEn: 'EN', valUk: vUk, valEn: vEn, type: f.t }) +
+            '</div>'
           );
         })
         .join('');
 
-      formHtml = '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div><form id="ham-page-form">' + pairs + '</form>';
+      var extraShortcuts = '';
+      if (key === 'about') {
+        extraShortcuts = '<div style="margin-bottom:0.85rem;"><button type="button" class="ham-ed-btn" data-ed-act="edit-about-who">✎ ' + esc(tr('btn_edit_section')) + ' (Who We Are &amp; Mission)</button></div>';
+      } else if (key === 'contact') {
+        extraShortcuts = '<div style="margin-bottom:0.85rem;"><button type="button" class="ham-ed-btn" data-ed-act="edit-contact-direct">✎ ' + esc(tr('btn_edit_direct')) + '</button></div>';
+      } else if (key === 'donate') {
+        extraShortcuts = '<div style="margin-bottom:0.85rem;"><button type="button" class="ham-ed-btn" data-ed-act="edit-donate-membership">✎ ' + esc(tr('btn_edit_section')) + ' (Membership Steps)</button></div>';
+      }
+
+      formHtml = extraShortcuts + '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div><form id="ham-page-form">' + pairs + '</form>';
     }
 
     var photoHtml = '';
@@ -2343,19 +2600,24 @@
         })
         .join('');
       photoHtml =
-        '<section id="ham-drawer-photos" style="margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid #E2E8F0;">' +
+        '<section id="ham-drawer-photos" class="ham-ed-section-divider">' +
         '<h3 style="margin:0 0 0.25rem;font-size:15.5px;color:#102033;font-family:var(--font-sans,Inter,sans-serif);">📷 ' + esc(tr('qa_photo_t')) + '</h3>' +
         '<p class="ham-ed-hint">' + esc(tr('tip_photo')) + '</p>' +
         '<div class="ham-ed-photo-grid">' + tiles + '</div></section>';
     }
 
-    var body = '<div class="ham-ed-tabs">' + tabsHtml + '</div>' + formHtml + photoHtml;
     var foot = lockedBlock
       ? ''
       : '<button type="submit" form="ham-page-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button>' +
         '<button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
 
-    openDrawer(tr('nav_pages') + ': ' + (uiLang === 'en' ? meta.en : meta.uk), body, foot, function (bd) {
+    openDrawer(tr('nav_pages') + ': ' + (uiLang === 'en' ? meta.en : meta.uk), pickerHtml + formHtml + photoHtml, foot, function (bd) {
+      var sel = bd.querySelector('#ham-page-select');
+      if (sel) {
+        sel.addEventListener('change', function () {
+          openPagesDrawer(sel.value, '');
+        });
+      }
       if (focusSection === 'photos') {
         var ph = bd.querySelector('#ham-drawer-photos');
         if (ph) ph.scrollIntoView({ behavior: 'smooth' });
@@ -2379,11 +2641,7 @@
           'Оновлено сторінку: ' + meta.uk,
           'Updated page: ' + meta.en
         ).then(function (res) {
-          if (!res.ok) {
-            errBox.textContent = res.error;
-            errBox.hidden = false;
-            return;
-          }
+          if (!res.ok) { errBox.textContent = res.error; errBox.hidden = false; return; }
           dirtyForm = false;
           closeActiveModal(true);
         });
@@ -2392,23 +2650,86 @@
   }
 
   // --------------------------------------------------------------------------
-  // Specialized Compact Forms: Photo Replace, Activity, Team, History, Simple, Role, FAQ
+  // Specialized Forms (100% Translated, Aligned 2-Col Inputs, Full Coverage)
   // --------------------------------------------------------------------------
-  function openReplacePhotoModal(filename) {
+  function openProjectForm(editIdx) {
+    var isEdit = typeof editIdx === 'number' && editIdx >= 0;
+    var pEn = isEdit ? storeState.en.projects[editIdx] : null;
+    var pUk = isEdit ? storeState.uk.projects[editIdx] : null;
+
     var body =
       '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
-      '<div style="margin-bottom:0.85rem;"><img id="ham-ph-prev" src="' + esc(resolveImageSrc(filename)) + '" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:6px;border:1px solid #E2E8F0;"></div>' +
+      '<form id="ham-proj-form">' +
+      pairRow({ id: 'pr_t', nameUk: 'title_uk', nameEn: 'title_en', lblUk: tr('lbl_title_uk'), lblEn: tr('lbl_title_en'), valUk: pUk ? pUk.title : '', valEn: pEn ? pEn.title : '', required: true }) +
+      pairRow({ id: 'pr_p', nameUk: 'period_uk', nameEn: 'period_en', lblUk: tr('lbl_period_uk'), lblEn: tr('lbl_period_en'), valUk: pUk ? pUk.period || '' : '', valEn: pEn ? pEn.period || '' : '', phUk: tr('ph_period_uk'), phEn: tr('ph_period_en') }) +
+      pairRow({ id: 'pr_s', nameUk: 'summary_uk', nameEn: 'summary_en', lblUk: tr('lbl_summary_uk'), lblEn: tr('lbl_summary_en'), valUk: pUk ? pUk.summary : '', valEn: pEn ? pEn.summary : '', type: 'textarea', required: true }) +
+      '<div class="ham-ed-field"><div class="ham-ed-field__head"><label for="pr_photo">' + esc(tr('lbl_photo_opt')) + ' <span class="ham-ed-tip" title="' + esc(tr('tip_photo')) + '">?</span></label></div><input id="pr_photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp"><p id="pr_photo_info" class="ham-ed-hint"></p></div>' +
+      '</form>';
+
+    var foot = '<button type="submit" form="ham-proj-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button><button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
+
+    openDrawer(isEdit ? tr('btn_edit') : tr('btn_add_project'), body, foot, function (bd) {
+      var form = bd.querySelector('#ham-proj-form');
+      var errBox = bd.querySelector('#ham-form-err');
+      var photoInput = bd.querySelector('#pr_photo');
+      var photoInfo = bd.querySelector('#pr_photo_info');
+      var optimized = null;
+
+      photoInput.addEventListener('change', function () {
+        var f = photoInput.files && photoInput.files[0];
+        if (!f) return;
+        optimizeImageFile(f).then(function (opt) {
+          optimized = opt;
+          photoInfo.textContent = 'OK: ' + opt.width + 'x' + opt.height + 'px (' + opt.sizeKb + ' KB)';
+        }).catch(function (e) { errBox.textContent = e.message; errBox.hidden = false; });
+      });
+
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var fd = new FormData(form);
+        var tUk = String(fd.get('title_uk') || '').trim();
+        var tEn = String(fd.get('title_en') || '').trim() || tUk;
+        var pUkV = String(fd.get('period_uk') || '').trim();
+        var pEnV = String(fd.get('period_en') || '').trim() || pUkV;
+        var sUk = String(fd.get('summary_uk') || '').trim();
+        var sEn = String(fd.get('summary_en') || '').trim() || sUk;
+        var id = isEdit ? pEn.id : slugify(tEn, 'project');
+        var img = isEdit ? pEn.image : 'proj-fine-art.jpg';
+
+        commitChange(
+          function (en, uk, photos) {
+            if (optimized) {
+              img = isEdit ? pEn.image : 'proj-' + id + '-' + Date.now() + '.jpg';
+              photos[img] = optimized.dataUrl;
+            }
+            var oEn = { id: id, title: tEn, period: pEnV, category: 'community-development', image: img, imageAlt: tEn + ' - Ukrainian HAM Cambridge', summary: sEn, hidden: isEdit ? !!pEn.hidden : false };
+            var oUk = { id: id, title: tUk, period: pUkV, category: 'community-development', image: img, imageAlt: tUk + ' - Ukrainian HAM Кембридж', summary: sUk, hidden: isEdit ? !!pUk.hidden : false };
+            if (isEdit) { en.projects[editIdx] = oEn; uk.projects[editIdx] = oUk; }
+            else { en.projects.push(oEn); uk.projects.push(oUk); }
+          },
+          (isEdit ? 'Оновлено проєкт: ' : 'Додано проєкт: ') + tUk,
+          (isEdit ? 'Updated project: ' : 'Added project: ') + tEn
+        ).then(function (res) {
+          if (!res.ok) { errBox.textContent = res.error; errBox.hidden = false; return; }
+          dirtyForm = false;
+          closeActiveModal(true);
+        });
+      });
+    });
+  }
+
+  function openReplacePhotoModal(filename, teamTarget) {
+    var currentSrc = filename ? resolveImageSrc(filename) : rootRel + 'assets/images/ham-logo.jpg';
+    var body =
+      '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
+      '<div style="margin-bottom:0.85rem;"><img id="ham-ph-prev" src="' + esc(currentSrc) + '" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:6px;border:1px solid #E2E8F0;"></div>' +
       '<p class="ham-ed-hint" style="margin-bottom:0.85rem;">' + esc(tr('tip_photo')) + '</p>' +
       '<form id="ham-photo-form">' +
-      '<div class="ham-ed-field"><label for="ph_file">' + esc(filename) + '</label><input id="ph_file" type="file" accept="image/jpeg,image/png,image/webp" required><p id="ph_info" class="ham-ed-hint"></p></div>' +
-      '<div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="ph_alt_uk">Опис фото (UA, необов\'язково)</label><input id="ph_alt_uk" name="alt_uk" type="text"></div>' +
-      '<div class="ham-ed-field"><label for="ph_alt_en">Photo alt text (EN, optional)</label><input id="ph_alt_en" name="alt_en" type="text"></div>' +
-      '</div></form>';
+      '<div class="ham-ed-field"><div class="ham-ed-field__head"><label for="ph_file">' + esc(filename || tr('lbl_portrait_opt')) + '</label></div><input id="ph_file" type="file" accept="image/jpeg,image/png,image/webp" required><p id="ph_info" class="ham-ed-hint"></p></div>' +
+      pairRow({ id: 'ph_alt', nameUk: 'alt_uk', nameEn: 'alt_en', lblUk: tr('lbl_alt_uk'), lblEn: tr('lbl_alt_en') }) +
+      '</form>';
 
-    var foot =
-      '<button type="submit" form="ham-photo-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button>' +
-      '<button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
+    var foot = '<button type="submit" form="ham-photo-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button><button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
 
     openDrawer('📷 ' + tr('btn_replace_photo'), body, foot, function (bd) {
       var input = bd.querySelector('#ph_file');
@@ -2421,32 +2742,34 @@
       input.addEventListener('change', function () {
         var f = input.files && input.files[0];
         if (!f) return;
-        optimizeImageFile(f)
-          .then(function (opt) {
-            optimized = opt;
-            prev.src = opt.dataUrl;
-            info.textContent = 'OK: ' + opt.width + 'x' + opt.height + 'px (' + opt.sizeKb + ' KB)';
-            errBox.hidden = true;
-          })
-          .catch(function (e) {
-            errBox.textContent = e.message;
-            errBox.hidden = false;
-          });
+        optimizeImageFile(f).then(function (opt) {
+          optimized = opt;
+          prev.src = opt.dataUrl;
+          info.textContent = 'OK: ' + opt.width + 'x' + opt.height + 'px (' + opt.sizeKb + ' KB)';
+          errBox.hidden = true;
+        }).catch(function (e) { errBox.textContent = e.message; errBox.hidden = false; });
       });
 
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
-        if (!optimized) {
-          errBox.textContent = 'Please select a photo first.';
-          errBox.hidden = false;
-          return;
-        }
+        if (!optimized) { errBox.textContent = tr('lbl_select_photo_first'); errBox.hidden = false; return; }
         var fd = new FormData(form);
         var altUk = String(fd.get('alt_uk') || '').trim();
         var altEn = String(fd.get('alt_en') || '').trim();
 
         commitChange(
           function (en, uk, photos) {
+            if (teamTarget) {
+              var grp = teamTarget.group;
+              var tIdx = teamTarget.idx;
+              var fname = (en.team[grp][tIdx] && en.team[grp][tIdx].image) || ('team-' + grp + '-' + tIdx + '-' + Date.now() + '.jpg');
+              photos[fname] = optimized.dataUrl;
+              en.team[grp][tIdx].image = fname;
+              uk.team[grp][tIdx].image = fname;
+              if (altEn) en.team[grp][tIdx].imageAlt = altEn;
+              if (altUk) uk.team[grp][tIdx].imageAlt = altUk;
+              return;
+            }
             photos[filename] = optimized.dataUrl;
             function applyAlt(root, val) {
               if (!val) return;
@@ -2458,25 +2781,55 @@
               if (filename === 'act-volunteers-hall.jpg') root.volunteer.heroImageAlt = val;
               if (filename === 'donate-membership.jpg') root.donate.membershipPhotoAlt = val;
               ['activities', 'projects'].forEach(function (col) {
-                (root[col] || []).forEach(function (it) {
-                  if (it.image === filename) it.imageAlt = val;
-                });
+                (root[col] || []).forEach(function (it) { if (it.image === filename) it.imageAlt = val; });
               });
-              ((root.eventsPage && root.eventsPage.events) || []).forEach(function (it) {
-                if (it.image === filename) it.imageAlt = val;
-              });
+              ((root.eventsPage && root.eventsPage.events) || []).forEach(function (it) { if (it.image === filename) it.imageAlt = val; });
             }
             applyAlt(uk, altUk);
             applyAlt(en, altEn);
           },
-          'Замінено фото: ' + filename,
-          'Replaced photo: ' + filename
+          'Замінено фото',
+          'Replaced photo'
         ).then(function (res) {
-          if (!res.ok) {
-            errBox.textContent = res.error;
-            errBox.hidden = false;
-            return;
-          }
+          if (!res.ok) { errBox.textContent = res.error; errBox.hidden = false; return; }
+          dirtyForm = false;
+          closeActiveModal(true);
+        });
+      });
+    });
+  }
+
+  function openLinkCardForm(kind, idx) {
+    var cEn = kind === 'pathway' ? storeState.en.home.welcomeCards[idx] : storeState.en.home.spotlights[idx];
+    var cUk = kind === 'pathway' ? storeState.uk.home.welcomeCards[idx] : storeState.uk.home.spotlights[idx];
+    if (!cEn || !cUk) return;
+
+    var body =
+      '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
+      '<form id="ham-lc-form">' +
+      pairRow({ id: 'lc_t', nameUk: 't_uk', nameEn: 't_en', lblUk: tr('lbl_title_uk'), lblEn: tr('lbl_title_en'), valUk: cUk.title, valEn: cEn.title, required: true }) +
+      pairRow({ id: 'lc_x', nameUk: 'x_uk', nameEn: 'x_en', lblUk: tr('lbl_summary_uk'), lblEn: tr('lbl_summary_en'), valUk: cUk.text, valEn: cEn.text, type: 'textarea', required: true }) +
+      pairRow({ id: 'lc_l', nameUk: 'l_uk', nameEn: 'l_en', lblUk: tr('lbl_link_uk'), lblEn: tr('lbl_link_en'), valUk: cUk.linkLabel, valEn: cEn.linkLabel }) +
+      '</form>';
+    var foot = '<button type="submit" form="ham-lc-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button><button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
+
+    openDrawer(tr('btn_edit'), body, foot, function (bd) {
+      var form = bd.querySelector('#ham-lc-form');
+      var errBox = bd.querySelector('#ham-form-err');
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var fd = new FormData(form);
+        commitChange(function (en, uk) {
+          var tEn = kind === 'pathway' ? en.home.welcomeCards[idx] : en.home.spotlights[idx];
+          var tUk = kind === 'pathway' ? uk.home.welcomeCards[idx] : uk.home.spotlights[idx];
+          tUk.title = String(fd.get('t_uk') || '').trim();
+          tEn.title = String(fd.get('t_en') || '').trim() || tUk.title;
+          tUk.text = String(fd.get('x_uk') || '').trim();
+          tEn.text = String(fd.get('x_en') || '').trim() || tUk.text;
+          tUk.linkLabel = String(fd.get('l_uk') || '').trim() || tUk.linkLabel;
+          tEn.linkLabel = String(fd.get('l_en') || '').trim() || tEn.linkLabel;
+        }, 'Оновлено картку головної', 'Updated home card').then(function (res) {
+          if (!res.ok) { errBox.textContent = res.error; errBox.hidden = false; return; }
           dirtyForm = false;
           closeActiveModal(true);
         });
@@ -2491,19 +2844,12 @@
     var body =
       '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
       '<form id="ham-act-form">' +
-      '<div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="a_tuk">Назва напрямку (UA)</label><input id="a_tuk" name="t_uk" type="text" required value="' + esc(aUk.title) + '"></div>' +
-      '<div class="ham-ed-field"><label for="a_ten">Activity title (EN)</label><input id="a_ten" name="t_en" type="text" required value="' + esc(aEn.title) + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="a_suk">Коротко для головної (UA)</label><textarea id="a_suk" name="s_uk">' + esc(aUk.short) + '</textarea></div>' +
-      '<div class="ham-ed-field"><label for="a_sen">Home card summary (EN)</label><textarea id="a_sen" name="s_en">' + esc(aEn.short) + '</textarea></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="a_buk">Повний опис (UA)</label><textarea id="a_buk" name="b_uk">' + esc(aUk.body) + '</textarea></div>' +
-      '<div class="ham-ed-field"><label for="a_ben">Full description (EN)</label><textarea id="a_ben" name="b_en">' + esc(aEn.body) + '</textarea></div>' +
-      '</div></form>';
-    var foot =
-      '<button type="submit" form="ham-act-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button>' +
-      '<button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
+      pairRow({ id: 'a_t', nameUk: 't_uk', nameEn: 't_en', lblUk: tr('lbl_title_uk'), lblEn: tr('lbl_title_en'), valUk: aUk.title, valEn: aEn.title, required: true }) +
+      pairRow({ id: 'a_s', nameUk: 's_uk', nameEn: 's_en', lblUk: tr('lbl_short_uk'), lblEn: tr('lbl_short_en'), valUk: aUk.short, valEn: aEn.short, type: 'textarea' }) +
+      pairRow({ id: 'a_b', nameUk: 'b_uk', nameEn: 'b_en', lblUk: tr('lbl_body_uk'), lblEn: tr('lbl_body_en'), valUk: aUk.body, valEn: aEn.body, type: 'textarea' }) +
+      pairRow({ id: 'a_l', nameUk: 'l_uk', nameEn: 'l_en', lblUk: tr('lbl_bullets_uk'), lblEn: tr('lbl_bullets_en'), valUk: (aUk.bullets || []).join('\n'), valEn: (aEn.bullets || []).join('\n'), type: 'textarea' }) +
+      '</form>';
+    var foot = '<button type="submit" form="ham-act-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button><button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
 
     openDrawer(tr('btn_edit'), body, foot, function (bd) {
       var form = bd.querySelector('#ham-act-form');
@@ -2511,18 +2857,252 @@
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
         var fd = new FormData(form);
-        commitChange(
-          function (en, uk) {
-            uk.activities[idx].title = String(fd.get('t_uk') || '').trim();
-            en.activities[idx].title = String(fd.get('t_en') || '').trim();
-            uk.activities[idx].short = String(fd.get('s_uk') || '').trim();
-            en.activities[idx].short = String(fd.get('s_en') || '').trim();
-            uk.activities[idx].body = String(fd.get('b_uk') || '').trim();
-            en.activities[idx].body = String(fd.get('b_en') || '').trim();
-          },
-          'Оновлено напрямок: ' + aUk.title,
-          'Updated activity: ' + aEn.title
-        ).then(function (res) {
+        commitChange(function (en, uk) {
+          uk.activities[idx].title = String(fd.get('t_uk') || '').trim();
+          en.activities[idx].title = String(fd.get('t_en') || '').trim() || uk.activities[idx].title;
+          uk.activities[idx].short = String(fd.get('s_uk') || '').trim();
+          en.activities[idx].short = String(fd.get('s_en') || '').trim() || uk.activities[idx].short;
+          uk.activities[idx].body = String(fd.get('b_uk') || '').trim();
+          en.activities[idx].body = String(fd.get('b_en') || '').trim() || uk.activities[idx].body;
+          var bUk = linesToArray(fd.get('l_uk'));
+          var bEn = linesToArray(fd.get('l_en'));
+          if (bUk.length) uk.activities[idx].bullets = bUk;
+          if (bEn.length) en.activities[idx].bullets = bEn;
+        }, 'Оновлено напрямок: ' + aUk.title, 'Updated activity: ' + aEn.title).then(function (res) {
+          if (!res.ok) { errBox.textContent = res.error; errBox.hidden = false; return; }
+          dirtyForm = false;
+          closeActiveModal(true);
+        });
+      });
+    });
+  }
+
+  function openAboutWhoForm() {
+    var abEn = storeState.en.about;
+    var abUk = storeState.uk.about;
+    var body =
+      '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
+      '<form id="ham-about-form">' +
+      pairRow({ id: 'ab_wt', nameUk: 'wt_uk', nameEn: 'wt_en', lblUk: tr('lbl_title_uk'), lblEn: tr('lbl_title_en'), valUk: abUk.whoTitle, valEn: abEn.whoTitle, required: true }) +
+      pairRow({ id: 'ab_wb', nameUk: 'wb_uk', nameEn: 'wb_en', lblUk: tr('lbl_paragraphs_uk'), lblEn: tr('lbl_paragraphs_en'), valUk: (abUk.whoBody || []).join('\n\n'), valEn: (abEn.whoBody || []).join('\n\n'), type: 'textarea' }) +
+      pairRow({ id: 'ab_mt', nameUk: 'mt_uk', nameEn: 'mt_en', lblUk: 'Mission (UA)', lblEn: 'Mission (EN)', valUk: abUk.missionTitle, valEn: abEn.missionTitle }) +
+      pairRow({ id: 'ab_mb', nameUk: 'mb_uk', nameEn: 'mb_en', lblUk: tr('lbl_body_uk'), lblEn: tr('lbl_body_en'), valUk: abUk.missionBody, valEn: abEn.missionBody, type: 'textarea' }) +
+      pairRow({ id: 'ab_bn', nameUk: 'bn_uk', nameEn: 'bn_en', lblUk: tr('lbl_bullets_uk'), lblEn: tr('lbl_bullets_en'), valUk: (abUk.whoBenefits || []).join('\n'), valEn: (abEn.whoBenefits || []).join('\n'), type: 'textarea' }) +
+      '</form>';
+    var foot = '<button type="submit" form="ham-about-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button><button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
+
+    openDrawer(tr('btn_edit_section'), body, foot, function (bd) {
+      var form = bd.querySelector('#ham-about-form');
+      var errBox = bd.querySelector('#ham-form-err');
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var fd = new FormData(form);
+        commitChange(function (en, uk) {
+          uk.about.whoTitle = String(fd.get('wt_uk') || '').trim();
+          en.about.whoTitle = String(fd.get('wt_en') || '').trim() || uk.about.whoTitle;
+          var pUk = paragraphsToArray(fd.get('wb_uk'));
+          var pEn = paragraphsToArray(fd.get('wb_en'));
+          if (pUk.length) uk.about.whoBody = pUk;
+          if (pEn.length) en.about.whoBody = pEn;
+          uk.about.missionTitle = String(fd.get('mt_uk') || '').trim();
+          en.about.missionTitle = String(fd.get('mt_en') || '').trim() || uk.about.missionTitle;
+          uk.about.missionBody = String(fd.get('mb_uk') || '').trim();
+          en.about.missionBody = String(fd.get('mb_en') || '').trim() || uk.about.missionBody;
+          var lUk = linesToArray(fd.get('bn_uk'));
+          var lEn = linesToArray(fd.get('bn_en'));
+          if (lUk.length) uk.about.whoBenefits = lUk;
+          if (lEn.length) en.about.whoBenefits = lEn;
+        }, 'Оновлено розділ «Про нас»', 'Updated About section').then(function (res) {
+          if (!res.ok) { errBox.textContent = res.error; errBox.hidden = false; return; }
+          dirtyForm = false;
+          closeActiveModal(true);
+        });
+      });
+    });
+  }
+
+  function openParagraphSectionForm(sectionKey) {
+    var isDigest = sectionKey === 'digest';
+    var enObj = isDigest ? storeState.en.digest : storeState.en.whiteBird;
+    var ukObj = isDigest ? storeState.uk.digest : storeState.uk.whiteBird;
+    var tKey = isDigest ? 'welcomeTitle' : 'overviewTitle';
+    var bKey = isDigest ? 'welcomeBody' : 'overviewBody';
+
+    var body =
+      '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
+      '<form id="ham-par-form">' +
+      pairRow({ id: 'ps_t', nameUk: 't_uk', nameEn: 't_en', lblUk: tr('lbl_title_uk'), lblEn: tr('lbl_title_en'), valUk: ukObj[tKey], valEn: enObj[tKey], required: true }) +
+      pairRow({ id: 'ps_b', nameUk: 'b_uk', nameEn: 'b_en', lblUk: tr('lbl_paragraphs_uk'), lblEn: tr('lbl_paragraphs_en'), valUk: (ukObj[bKey] || []).join('\n\n'), valEn: (enObj[bKey] || []).join('\n\n'), type: 'textarea', required: true }) +
+      '</form>';
+    var foot = '<button type="submit" form="ham-par-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button><button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
+
+    openDrawer(tr('btn_edit_section'), body, foot, function (bd) {
+      var form = bd.querySelector('#ham-par-form');
+      var errBox = bd.querySelector('#ham-form-err');
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var fd = new FormData(form);
+        commitChange(function (en, uk) {
+          var tEn = isDigest ? en.digest : en.whiteBird;
+          var tUk = isDigest ? uk.digest : uk.whiteBird;
+          tUk[tKey] = String(fd.get('t_uk') || '').trim();
+          tEn[tKey] = String(fd.get('t_en') || '').trim() || tUk[tKey];
+          var pUk = paragraphsToArray(fd.get('b_uk'));
+          var pEn = paragraphsToArray(fd.get('b_en'));
+          if (pUk.length) tUk[bKey] = pUk;
+          if (pEn.length) tEn[bKey] = pEn;
+        }, 'Оновлено текст розділу', 'Updated section text').then(function (res) {
+          if (!res.ok) { errBox.textContent = res.error; errBox.hidden = false; return; }
+          dirtyForm = false;
+          closeActiveModal(true);
+        });
+      });
+    });
+  }
+
+  function openTeamCtaForm() {
+    var tmEn = storeState.en.team;
+    var tmUk = storeState.uk.team;
+    var body =
+      '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
+      '<form id="ham-tcta-form">' +
+      pairRow({ id: 'tc_t', nameUk: 't_uk', nameEn: 't_en', lblUk: tr('lbl_title_uk'), lblEn: tr('lbl_title_en'), valUk: tmUk.ctaTitle, valEn: tmEn.ctaTitle, required: true }) +
+      pairRow({ id: 'tc_x', nameUk: 'x_uk', nameEn: 'x_en', lblUk: tr('lbl_summary_uk'), lblEn: tr('lbl_summary_en'), valUk: tmUk.ctaText, valEn: tmEn.ctaText, type: 'textarea', required: true }) +
+      pairRow({ id: 'tc_b1', nameUk: 'b1_uk', nameEn: 'b1_en', lblUk: tr('lbl_btn1_uk'), lblEn: tr('lbl_btn1_en'), valUk: tmUk.ctaPrimary, valEn: tmEn.ctaPrimary }) +
+      pairRow({ id: 'tc_b2', nameUk: 'b2_uk', nameEn: 'b2_en', lblUk: tr('lbl_btn2_uk'), lblEn: tr('lbl_btn2_en'), valUk: tmUk.ctaSecondary, valEn: tmEn.ctaSecondary }) +
+      '</form>';
+    var foot = '<button type="submit" form="ham-tcta-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button><button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
+
+    openDrawer(tr('btn_edit'), body, foot, function (bd) {
+      var form = bd.querySelector('#ham-tcta-form');
+      var errBox = bd.querySelector('#ham-form-err');
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var fd = new FormData(form);
+        commitChange(function (en, uk) {
+          uk.team.ctaTitle = String(fd.get('t_uk') || '').trim();
+          en.team.ctaTitle = String(fd.get('t_en') || '').trim() || uk.team.ctaTitle;
+          uk.team.ctaText = String(fd.get('x_uk') || '').trim();
+          en.team.ctaText = String(fd.get('x_en') || '').trim() || uk.team.ctaText;
+          uk.team.ctaPrimary = String(fd.get('b1_uk') || '').trim() || uk.team.ctaPrimary;
+          en.team.ctaPrimary = String(fd.get('b1_en') || '').trim() || en.team.ctaPrimary;
+          uk.team.ctaSecondary = String(fd.get('b2_uk') || '').trim() || uk.team.ctaSecondary;
+          en.team.ctaSecondary = String(fd.get('b2_en') || '').trim() || en.team.ctaSecondary;
+        }, 'Оновлено заклик на сторінці команди', 'Updated Team CTA').then(function (res) {
+          if (!res.ok) { errBox.textContent = res.error; errBox.hidden = false; return; }
+          dirtyForm = false;
+          closeActiveModal(true);
+        });
+      });
+    });
+  }
+
+  function openDonateMembershipForm() {
+    var dnEn = storeState.en.donate;
+    var dnUk = storeState.uk.donate;
+    var body =
+      '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
+      '<form id="ham-dmem-form">' +
+      pairRow({ id: 'dm_t', nameUk: 't_uk', nameEn: 't_en', lblUk: tr('lbl_title_uk'), lblEn: tr('lbl_title_en'), valUk: dnUk.membershipTitle, valEn: dnEn.membershipTitle, required: true }) +
+      pairRow({ id: 'dm_b', nameUk: 'b_uk', nameEn: 'b_en', lblUk: tr('lbl_body_uk'), lblEn: tr('lbl_body_en'), valUk: dnUk.membershipBody, valEn: dnEn.membershipBody, type: 'textarea', required: true }) +
+      pairRow({ id: 'dm_s', nameUk: 's_uk', nameEn: 's_en', lblUk: tr('lbl_bullets_uk'), lblEn: tr('lbl_bullets_en'), valUk: (dnUk.membershipSteps || []).join('\n'), valEn: (dnEn.membershipSteps || []).join('\n'), type: 'textarea' }) +
+      '</form>';
+    var foot = '<button type="submit" form="ham-dmem-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button><button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
+
+    openDrawer(tr('btn_edit_section'), body, foot, function (bd) {
+      var form = bd.querySelector('#ham-dmem-form');
+      var errBox = bd.querySelector('#ham-form-err');
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var fd = new FormData(form);
+        commitChange(function (en, uk) {
+          uk.donate.membershipTitle = String(fd.get('t_uk') || '').trim();
+          en.donate.membershipTitle = String(fd.get('t_en') || '').trim() || uk.donate.membershipTitle;
+          uk.donate.membershipBody = String(fd.get('b_uk') || '').trim();
+          en.donate.membershipBody = String(fd.get('b_en') || '').trim() || uk.donate.membershipBody;
+          var sUk = linesToArray(fd.get('s_uk'));
+          var sEn = linesToArray(fd.get('s_en'));
+          if (sUk.length) uk.donate.membershipSteps = sUk;
+          if (sEn.length) en.donate.membershipSteps = sEn;
+        }, 'Оновлено блок членства', 'Updated Membership section').then(function (res) {
+          if (!res.ok) { errBox.textContent = res.error; errBox.hidden = false; return; }
+          dirtyForm = false;
+          closeActiveModal(true);
+        });
+      });
+    });
+  }
+
+  function openContactDirectForm() {
+    var ctEn = storeState.en.contact;
+    var ctUk = storeState.uk.contact;
+    var body =
+      '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
+      '<form id="ham-ctd-form">' +
+      '<div class="ham-ed-field"><div class="ham-ed-field__head"><label for="ctd_em">' + esc(tr('lbl_email_pub')) + '</label></div><input id="ctd_em" name="email" type="text" required value="' + esc(storeState.en.email) + '"></div>' +
+      pairRow({ id: 'ctd_loc', nameUk: 'loc_uk', nameEn: 'loc_en', lblUk: tr('lbl_loc_uk'), lblEn: tr('lbl_loc_en'), valUk: ctUk.directLocationValue, valEn: ctEn.directLocationValue }) +
+      pairRow({ id: 'ctd_leg', nameUk: 'leg_uk', nameEn: 'leg_en', lblUk: tr('lbl_legal_uk'), lblEn: tr('lbl_legal_en'), valUk: ctUk.directLegalNameValue, valEn: ctEn.directLegalNameValue }) +
+      pairRow({ id: 'ctd_reg', nameUk: 'reg_uk', nameEn: 'reg_en', lblUk: tr('lbl_reg_uk'), lblEn: tr('lbl_reg_en'), valUk: ctUk.directStatusValue, valEn: ctEn.directStatusValue }) +
+      pairRow({ id: 'ctd_gt', nameUk: 'gt_uk', nameEn: 'gt_en', lblUk: tr('lbl_title_uk'), lblEn: tr('lbl_title_en'), valUk: ctUk.guidanceTitle, valEn: ctEn.guidanceTitle }) +
+      pairRow({ id: 'ctd_gl', nameUk: 'gl_uk', nameEn: 'gl_en', lblUk: tr('lbl_bullets_uk'), lblEn: tr('lbl_bullets_en'), valUk: (ctUk.guidanceItems || []).join('\n'), valEn: (ctEn.guidanceItems || []).join('\n'), type: 'textarea' }) +
+      '</form>';
+    var foot = '<button type="submit" form="ham-ctd-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button><button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
+
+    openDrawer(tr('btn_edit_direct'), body, foot, function (bd) {
+      var form = bd.querySelector('#ham-ctd-form');
+      var errBox = bd.querySelector('#ham-form-err');
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var fd = new FormData(form);
+        commitChange(function (en, uk) {
+          var em = String(fd.get('email') || '').trim();
+          if (em) { en.email = em; uk.email = em; }
+          uk.contact.directLocationValue = String(fd.get('loc_uk') || '').trim();
+          en.contact.directLocationValue = String(fd.get('loc_en') || '').trim() || uk.contact.directLocationValue;
+          uk.contact.directLegalNameValue = String(fd.get('leg_uk') || '').trim();
+          en.contact.directLegalNameValue = String(fd.get('leg_en') || '').trim() || uk.contact.directLegalNameValue;
+          uk.contact.directStatusValue = String(fd.get('reg_uk') || '').trim();
+          en.contact.directStatusValue = String(fd.get('reg_en') || '').trim() || uk.contact.directStatusValue;
+          uk.contact.guidanceTitle = String(fd.get('gt_uk') || '').trim();
+          en.contact.guidanceTitle = String(fd.get('gt_en') || '').trim() || uk.contact.guidanceTitle;
+          var gUk = linesToArray(fd.get('gl_uk'));
+          var gEn = linesToArray(fd.get('gl_en'));
+          if (gUk.length) uk.contact.guidanceItems = gUk;
+          if (gEn.length) en.contact.guidanceItems = gEn;
+        }, 'Оновлено прямі контакти', 'Updated direct contact details').then(function (res) {
+          if (!res.ok) { errBox.textContent = res.error; errBox.hidden = false; return; }
+          dirtyForm = false;
+          closeActiveModal(true);
+        });
+      });
+    });
+  }
+
+  function openPolicyForm(editIdx) {
+    var isEdit = typeof editIdx === 'number' && editIdx >= 0;
+    var pEn = isEdit ? storeState.en.governance.policies[editIdx] : null;
+    var pUk = isEdit ? storeState.uk.governance.policies[editIdx] : null;
+    var body =
+      '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
+      '<form id="ham-pol-form">' +
+      pairRow({ id: 'po_ty', nameUk: 'ty_uk', nameEn: 'ty_en', lblUk: tr('lbl_type_uk'), lblEn: tr('lbl_type_en'), valUk: pUk ? pUk.type : '', valEn: pEn ? pEn.type : '' }) +
+      pairRow({ id: 'po_t', nameUk: 't_uk', nameEn: 't_en', lblUk: tr('lbl_title_uk'), lblEn: tr('lbl_title_en'), valUk: pUk ? pUk.title : '', valEn: pEn ? pEn.title : '', required: true }) +
+      pairRow({ id: 'po_s', nameUk: 's_uk', nameEn: 's_en', lblUk: tr('lbl_status_uk'), lblEn: tr('lbl_status_en'), valUk: pUk ? pUk.status : '', valEn: pEn ? pEn.status : '', type: 'textarea', required: true }) +
+      '</form>';
+    var foot = '<button type="submit" form="ham-pol-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button><button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
+
+    openDrawer(isEdit ? tr('btn_edit') : tr('btn_add_policy'), body, foot, function (bd) {
+      var form = bd.querySelector('#ham-pol-form');
+      var errBox = bd.querySelector('#ham-form-err');
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var fd = new FormData(form);
+        var oUk = { type: String(fd.get('ty_uk') || '').trim(), title: String(fd.get('t_uk') || '').trim(), status: String(fd.get('s_uk') || '').trim() };
+        var oEn = { type: String(fd.get('ty_en') || '').trim() || oUk.type, title: String(fd.get('t_en') || '').trim() || oUk.title, status: String(fd.get('s_en') || '').trim() || oUk.status };
+        commitChange(function (en, uk) {
+          if (isEdit) { en.governance.policies[editIdx] = oEn; uk.governance.policies[editIdx] = oUk; }
+          else { en.governance.policies.push(oEn); uk.governance.policies.push(oUk); }
+        }, 'Оновлено політику управління', 'Updated governance policy').then(function (res) {
           if (!res.ok) { errBox.textContent = res.error; errBox.hidden = false; return; }
           dirtyForm = false;
           closeActiveModal(true);
@@ -2539,20 +3119,12 @@
     var body =
       '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
       '<form id="ham-team-form">' +
-      '<div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="tm_nuk">Ім\'я (UA)</label><input id="tm_nuk" name="n_uk" type="text" required value="' + esc(pUk ? pUk.name : '') + '"></div>' +
-      '<div class="ham-ed-field"><label for="tm_nen">Name (EN) <button type="button" class="ham-ed-btn ham-ed-btn--sm" data-copy-from="tm_nuk" data-copy-to="tm_nen">' + esc(tr('btn_copy_ua')) + '</button></label><input id="tm_nen" name="n_en" type="text" required value="' + esc(pEn ? pEn.name : '') + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="tm_ruk">Роль (UA)</label><input id="tm_ruk" name="r_uk" type="text" required value="' + esc(pUk ? pUk.role : '') + '"></div>' +
-      '<div class="ham-ed-field"><label for="tm_ren">Role (EN)</label><input id="tm_ren" name="r_en" type="text" required value="' + esc(pEn ? pEn.role : '') + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="tm_cuk">Фах / регалії (UA, необов\'язково)</label><input id="tm_cuk" name="c_uk" type="text" value="' + esc(pUk && pUk.credentials ? pUk.credentials : '') + '"></div>' +
-      '<div class="ham-ed-field"><label for="tm_cen">Credentials (EN, optional)</label><input id="tm_cen" name="c_en" type="text" value="' + esc(pEn && pEn.credentials ? pEn.credentials : '') + '"></div>' +
-      '</div><div class="ham-ed-field"><label for="tm_ph">Portrait photo (optional)</label><input id="tm_ph" type="file" accept="image/jpeg,image/png,image/webp"><p id="tm_ph_info" class="ham-ed-hint"></p></div>' +
+      pairRow({ id: 'tm_n', nameUk: 'n_uk', nameEn: 'n_en', lblUk: tr('lbl_name_uk'), lblEn: tr('lbl_name_en'), valUk: pUk ? pUk.name : '', valEn: pEn ? pEn.name : '', required: true }) +
+      pairRow({ id: 'tm_r', nameUk: 'r_uk', nameEn: 'r_en', lblUk: tr('lbl_role_uk'), lblEn: tr('lbl_role_en'), valUk: pUk ? pUk.role : '', valEn: pEn ? pEn.role : '', required: true }) +
+      pairRow({ id: 'tm_c', nameUk: 'c_uk', nameEn: 'c_en', lblUk: tr('lbl_creds_uk'), lblEn: tr('lbl_creds_en'), valUk: pUk && pUk.credentials ? pUk.credentials : '', valEn: pEn && pEn.credentials ? pEn.credentials : '' }) +
+      '<div class="ham-ed-field"><div class="ham-ed-field__head"><label for="tm_ph">' + esc(tr('lbl_portrait_opt')) + '</label></div><input id="tm_ph" type="file" accept="image/jpeg,image/png,image/webp"><p id="tm_ph_info" class="ham-ed-hint"></p></div>' +
       '</form>';
-    var foot =
-      '<button type="submit" form="ham-team-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button>' +
-      '<button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
+    var foot = '<button type="submit" form="ham-team-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button><button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
 
     openDrawer(isEdit ? tr('btn_edit') : tr('btn_add_person'), body, foot, function (bd) {
       var form = bd.querySelector('#ham-team-form');
@@ -2560,19 +3132,14 @@
       var phInput = bd.querySelector('#tm_ph');
       var phInfo = bd.querySelector('#tm_ph_info');
       var optImg = null;
-
       phInput.addEventListener('change', function () {
         var f = phInput.files && phInput.files[0];
         if (!f) return;
         optimizeImageFile(f).then(function (opt) {
           optImg = opt;
           phInfo.textContent = 'OK: ' + opt.width + 'x' + opt.height + 'px (' + opt.sizeKb + ' KB)';
-        }).catch(function (e) {
-          errBox.textContent = e.message;
-          errBox.hidden = false;
-        });
+        }).catch(function (e) { errBox.textContent = e.message; errBox.hidden = false; });
       });
-
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
         var fd = new FormData(form);
@@ -2583,29 +3150,20 @@
         var cUk = String(fd.get('c_uk') || '').trim();
         var cEn = String(fd.get('c_en') || '').trim();
 
-        commitChange(
-          function (en, uk, photos) {
-            var img = isEdit ? pEn.image : '';
-            if (optImg) {
-              img = 'team-' + slugify(nEn, 'person') + '-' + Date.now() + '.jpg';
-              photos[img] = optImg.dataUrl;
-            }
-            var oEn = { name: nEn, role: rEn };
-            var oUk = { name: nUk, role: rUk };
-            if (cEn) oEn.credentials = cEn;
-            if (cUk) oUk.credentials = cUk;
-            if (img) { oEn.image = img; oUk.image = img; }
-            if (isEdit) {
-              en.team[group][editIdx] = oEn;
-              uk.team[group][editIdx] = oUk;
-            } else {
-              en.team[group].push(oEn);
-              uk.team[group].push(oUk);
-            }
-          },
-          (isEdit ? 'Оновлено учасника: ' : 'Додано учасника: ') + nUk,
-          (isEdit ? 'Updated team member: ' : 'Added team member: ') + nEn
-        ).then(function (res) {
+        commitChange(function (en, uk, photos) {
+          var img = isEdit ? pEn.image : '';
+          if (optImg) {
+            img = 'team-' + slugify(nEn, 'person') + '-' + Date.now() + '.jpg';
+            photos[img] = optImg.dataUrl;
+          }
+          var oEn = { name: nEn, role: rEn };
+          var oUk = { name: nUk, role: rUk };
+          if (cEn) oEn.credentials = cEn;
+          if (cUk) oUk.credentials = cUk;
+          if (img) { oEn.image = img; oUk.image = img; }
+          if (isEdit) { en.team[group][editIdx] = oEn; uk.team[group][editIdx] = oUk; }
+          else { en.team[group].push(oEn); uk.team[group].push(oUk); }
+        }, (isEdit ? 'Оновлено учасника: ' : 'Додано учасника: ') + nUk, (isEdit ? 'Updated team member: ' : 'Added team member: ') + nEn).then(function (res) {
           if (!res.ok) { errBox.textContent = res.error; errBox.hidden = false; return; }
           dirtyForm = false;
           closeActiveModal(true);
@@ -2622,26 +3180,14 @@
     var body =
       '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
       '<form id="ham-hist-form">' +
-      '<div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="h_tuk">Назва події / віхи (UA)</label><input id="h_tuk" name="t_uk" type="text" required value="' + esc(hUk ? hUk.title : '') + '"></div>' +
-      '<div class="ham-ed-field"><label for="h_ten">Milestone title (EN)</label><input id="h_ten" name="t_en" type="text" required value="' + esc(hEn ? hEn.title : '') + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="h_duk">Дата (UA)</label><input id="h_duk" name="d_uk" type="text" value="' + esc(hUk ? hUk.date : '') + '"></div>' +
-      '<div class="ham-ed-field"><label for="h_den">Date (EN)</label><input id="h_den" name="d_en" type="text" value="' + esc(hEn ? hEn.date : '') + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="h_vuk">Місце (UA)</label><input id="h_vuk" name="v_uk" type="text" value="' + esc(hUk ? hUk.venue : '') + '"></div>' +
-      '<div class="ham-ed-field"><label for="h_ven">Location (EN)</label><input id="h_ven" name="v_en" type="text" value="' + esc(hEn ? hEn.venue : '') + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="h_auk">Учасники / охоплення (UA)</label><input id="h_auk" name="a_uk" type="text" value="' + esc(hUk ? hUk.attendance : '') + '"></div>' +
-      '<div class="ham-ed-field"><label for="h_aen">Participants / reach (EN)</label><input id="h_aen" name="a_en" type="text" value="' + esc(hEn ? hEn.attendance : '') + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="h_suk">Опис (UA)</label><textarea id="h_suk" name="s_uk" required>' + esc(hUk ? hUk.summary : '') + '</textarea></div>' +
-      '<div class="ham-ed-field"><label for="h_sen">Summary (EN)</label><textarea id="h_sen" name="s_en" required>' + esc(hEn ? hEn.summary : '') + '</textarea></div>' +
-      '</div><div class="ham-ed-field"><label for="h_ph">Add / attach photo (optional)</label><input id="h_ph" type="file" accept="image/jpeg,image/png,image/webp"><p id="h_ph_info" class="ham-ed-hint"></p></div>' +
+      pairRow({ id: 'h_t', nameUk: 't_uk', nameEn: 't_en', lblUk: tr('lbl_title_uk'), lblEn: tr('lbl_title_en'), valUk: hUk ? hUk.title : '', valEn: hEn ? hEn.title : '', required: true }) +
+      pairRow({ id: 'h_d', nameUk: 'd_uk', nameEn: 'd_en', lblUk: tr('lbl_date_uk'), lblEn: tr('lbl_date_en'), valUk: hUk ? hUk.date : '', valEn: hEn ? hEn.date : '' }) +
+      pairRow({ id: 'h_v', nameUk: 'v_uk', nameEn: 'v_en', lblUk: tr('lbl_venue_uk'), lblEn: tr('lbl_venue_en'), valUk: hUk ? hUk.venue : '', valEn: hEn ? hEn.venue : '' }) +
+      pairRow({ id: 'h_a', nameUk: 'a_uk', nameEn: 'a_en', lblUk: tr('lbl_att_uk'), lblEn: tr('lbl_att_en'), valUk: hUk ? hUk.attendance : '', valEn: hEn ? hEn.attendance : '' }) +
+      pairRow({ id: 'h_s', nameUk: 's_uk', nameEn: 's_en', lblUk: tr('lbl_summary_uk'), lblEn: tr('lbl_summary_en'), valUk: hUk ? hUk.summary : '', valEn: hEn ? hEn.summary : '', type: 'textarea', required: true }) +
+      '<div class="ham-ed-field"><div class="ham-ed-field__head"><label for="h_ph">' + esc(tr('lbl_photo_opt')) + '</label></div><input id="h_ph" type="file" accept="image/jpeg,image/png,image/webp"><p id="h_ph_info" class="ham-ed-hint"></p></div>' +
       '</form>';
-    var foot =
-      '<button type="submit" form="ham-hist-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button>' +
-      '<button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
+    var foot = '<button type="submit" form="ham-hist-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button><button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
 
     openDrawer(isEdit ? tr('btn_edit') : tr('btn_add_milestone'), body, foot, function (bd) {
       var form = bd.querySelector('#ham-hist-form');
@@ -2655,10 +3201,7 @@
         optimizeImageFile(f).then(function (opt) {
           optImg = opt;
           phInfo.textContent = 'OK: ' + opt.width + 'x' + opt.height + 'px (' + opt.sizeKb + ' KB)';
-        }).catch(function (e) {
-          errBox.textContent = e.message;
-          errBox.hidden = false;
-        });
+        }).catch(function (e) { errBox.textContent = e.message; errBox.hidden = false; });
       });
 
       form.addEventListener('submit', function (ev) {
@@ -2666,25 +3209,21 @@
         var fd = new FormData(form);
         var tUk = String(fd.get('t_uk') || '').trim();
         var tEn = String(fd.get('t_en') || '').trim() || tUk;
-        commitChange(
-          function (en, uk, photos) {
-            var id = isEdit ? hEn.id : slugify(tEn, 'milestone');
-            var mEn = isEdit ? deepClone(hEn.media || []) : [];
-            var mUk = isEdit ? deepClone(hUk.media || []) : [];
-            if (optImg) {
-              var fname = 'history-' + id + '-' + Date.now() + '.jpg';
-              photos[fname] = optImg.dataUrl;
-              mEn.push({ type: 'image', src: fname, width: optImg.width, height: optImg.height, alt: tEn, caption: tEn });
-              mUk.push({ type: 'image', src: fname, width: optImg.width, height: optImg.height, alt: tUk, caption: tUk });
-            }
-            var oEn = { id: id, title: tEn, date: String(fd.get('d_en') || ''), venue: String(fd.get('v_en') || ''), attendance: String(fd.get('a_en') || ''), summary: String(fd.get('s_en') || ''), mediaLayout: isEdit ? hEn.mediaLayout : 'document-single', media: mEn };
-            var oUk = { id: id, title: tUk, date: String(fd.get('d_uk') || ''), venue: String(fd.get('v_uk') || ''), attendance: String(fd.get('a_uk') || ''), summary: String(fd.get('s_uk') || ''), mediaLayout: isEdit ? hUk.mediaLayout : 'document-single', media: mUk };
-            if (isEdit) { en.history.entries[editIdx] = oEn; uk.history.entries[editIdx] = oUk; }
-            else { en.history.entries.push(oEn); uk.history.entries.push(oUk); }
-          },
-          (isEdit ? 'Оновлено віху: ' : 'Додано віху: ') + tUk,
-          (isEdit ? 'Updated milestone: ' : 'Added milestone: ') + tEn
-        ).then(function (res) {
+        commitChange(function (en, uk, photos) {
+          var id = isEdit ? hEn.id : slugify(tEn, 'milestone');
+          var mEn = isEdit ? deepClone(hEn.media || []) : [];
+          var mUk = isEdit ? deepClone(hUk.media || []) : [];
+          if (optImg) {
+            var fname = 'history-' + id + '-' + Date.now() + '.jpg';
+            photos[fname] = optImg.dataUrl;
+            mEn.push({ type: 'image', src: fname, width: optImg.width, height: optImg.height, alt: tEn, caption: tEn });
+            mUk.push({ type: 'image', src: fname, width: optImg.width, height: optImg.height, alt: tUk, caption: tUk });
+          }
+          var oEn = { id: id, title: tEn, date: String(fd.get('d_en') || '') || String(fd.get('d_uk') || ''), venue: String(fd.get('v_en') || '') || String(fd.get('v_uk') || ''), attendance: String(fd.get('a_en') || '') || String(fd.get('a_uk') || ''), summary: String(fd.get('s_en') || '') || String(fd.get('s_uk') || ''), mediaLayout: isEdit ? hEn.mediaLayout : 'document-single', media: mEn };
+          var oUk = { id: id, title: tUk, date: String(fd.get('d_uk') || ''), venue: String(fd.get('v_uk') || ''), attendance: String(fd.get('a_uk') || ''), summary: String(fd.get('s_uk') || ''), mediaLayout: isEdit ? hUk.mediaLayout : 'document-single', media: mUk };
+          if (isEdit) { en.history.entries[editIdx] = oEn; uk.history.entries[editIdx] = oUk; }
+          else { en.history.entries.push(oEn); uk.history.entries.push(oUk); }
+        }, (isEdit ? 'Оновлено віху: ' : 'Додано віху: ') + tUk, (isEdit ? 'Updated milestone: ' : 'Added milestone: ') + tEn).then(function (res) {
           if (!res.ok) { errBox.textContent = res.error; errBox.hidden = false; return; }
           dirtyForm = false;
           closeActiveModal(true);
@@ -2693,45 +3232,47 @@
     });
   }
 
+  function getSimpleCollection(root, col) {
+    if (col === 'digest') return root.digest.rubrics;
+    if (col === 'white_bird') return root.whiteBird.pillars;
+    if (col === 'about_evidence') return root.about.evidenceCards;
+    if (col === 'volunteer_steps') return root.volunteer.steps;
+    if (col === 'donate_funds') return root.donate.funds;
+    if (col === 'gov_objects') return root.governance.objectsList;
+    if (col === 'gov_notices') return root.governance.legalNotices;
+    return null;
+  }
+
   function openSimpleCardForm(col, editIdx) {
     var isEdit = typeof editIdx === 'number' && editIdx >= 0;
-    var listEn = col === 'digest' ? storeState.en.digest.rubrics : storeState.en.whiteBird.pillars;
-    var listUk = col === 'digest' ? storeState.uk.digest.rubrics : storeState.uk.whiteBird.pillars;
+    var listEn = getSimpleCollection(storeState.en, col);
+    var listUk = getSimpleCollection(storeState.uk, col);
+    if (!listEn || !listUk) return;
     var iEn = isEdit ? listEn[editIdx] : null;
     var iUk = isEdit ? listUk[editIdx] : null;
 
     var body =
       '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
       '<form id="ham-simp-form">' +
-      '<div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="sm_tuk">Заголовок (UA)</label><input id="sm_tuk" name="t_uk" type="text" required value="' + esc(iUk ? iUk.title : '') + '"></div>' +
-      '<div class="ham-ed-field"><label for="sm_ten">Title (EN)</label><input id="sm_ten" name="t_en" type="text" required value="' + esc(iEn ? iEn.title : '') + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label for="sm_xuk">Опис (UA)</label><textarea id="sm_xuk" name="x_uk" required>' + esc(iUk ? iUk.text : '') + '</textarea></div>' +
-      '<div class="ham-ed-field"><label for="sm_xen">Description (EN)</label><textarea id="sm_xen" name="x_en" required>' + esc(iEn ? iEn.text : '') + '</textarea></div>' +
-      '</div></form>';
-    var foot =
-      '<button type="submit" form="ham-simp-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button>' +
-      '<button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
+      pairRow({ id: 'sm_t', nameUk: 't_uk', nameEn: 't_en', lblUk: tr('lbl_title_uk'), lblEn: tr('lbl_title_en'), valUk: iUk ? iUk.title : '', valEn: iEn ? iEn.title : '', required: true }) +
+      pairRow({ id: 'sm_x', nameUk: 'x_uk', nameEn: 'x_en', lblUk: tr('lbl_summary_uk'), lblEn: tr('lbl_summary_en'), valUk: iUk ? iUk.text : '', valEn: iEn ? iEn.text : '', type: 'textarea', required: true }) +
+      '</form>';
+    var foot = '<button type="submit" form="ham-simp-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button><button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
 
-    openDrawer(isEdit ? tr('btn_edit') : col === 'digest' ? tr('btn_add_rubric') : tr('btn_add_stage'), body, foot, function (bd) {
+    openDrawer(isEdit ? tr('btn_edit') : tr('btn_add_card'), body, foot, function (bd) {
       var form = bd.querySelector('#ham-simp-form');
       var errBox = bd.querySelector('#ham-form-err');
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
         var fd = new FormData(form);
-        var oEn = { title: String(fd.get('t_en') || '').trim(), text: String(fd.get('x_en') || '').trim() };
         var oUk = { title: String(fd.get('t_uk') || '').trim(), text: String(fd.get('x_uk') || '').trim() };
-        commitChange(
-          function (en, uk) {
-            var tEn = col === 'digest' ? en.digest.rubrics : en.whiteBird.pillars;
-            var tUk = col === 'digest' ? uk.digest.rubrics : uk.whiteBird.pillars;
-            if (isEdit) { tEn[editIdx] = oEn; tUk[editIdx] = oUk; }
-            else { tEn.push(oEn); tUk.push(oUk); }
-          },
-          'Оновлено: ' + oUk.title,
-          'Updated: ' + oEn.title
-        ).then(function (res) {
+        var oEn = { title: String(fd.get('t_en') || '').trim() || oUk.title, text: String(fd.get('x_en') || '').trim() || oUk.text };
+        commitChange(function (en, uk) {
+          var tEn = getSimpleCollection(en, col);
+          var tUk = getSimpleCollection(uk, col);
+          if (isEdit) { tEn[editIdx] = oEn; tUk[editIdx] = oUk; }
+          else { tEn.push(oEn); tUk.push(oUk); }
+        }, 'Оновлено: ' + oUk.title, 'Updated: ' + oEn.title).then(function (res) {
           if (!res.ok) { errBox.textContent = res.error; errBox.hidden = false; return; }
           dirtyForm = false;
           closeActiveModal(true);
@@ -2747,16 +3288,10 @@
     var body =
       '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
       '<form id="ham-role-form">' +
-      '<div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label>Назва ролі (UA)</label><input name="t_uk" type="text" required value="' + esc(rUk ? rUk.title : '') + '"></div>' +
-      '<div class="ham-ed-field"><label>Role title (EN)</label><input name="t_en" type="text" required value="' + esc(rEn ? rEn.title : '') + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label>Години (UA)</label><input name="h_uk" type="text" value="' + esc(rUk ? rUk.hours : '2-4 год/міс') + '"></div>' +
-      '<div class="ham-ed-field"><label>Hours (EN)</label><input name="h_en" type="text" value="' + esc(rEn ? rEn.hours : '2-4 hrs/month') + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label>Опис (UA)</label><textarea name="x_uk" required>' + esc(rUk ? rUk.text : '') + '</textarea></div>' +
-      '<div class="ham-ed-field"><label>Description (EN)</label><textarea name="x_en" required>' + esc(rEn ? rEn.text : '') + '</textarea></div>' +
-      '</div></form>';
+      pairRow({ id: 'rl_t', nameUk: 't_uk', nameEn: 't_en', lblUk: tr('lbl_title_uk'), lblEn: tr('lbl_title_en'), valUk: rUk ? rUk.title : '', valEn: rEn ? rEn.title : '', required: true }) +
+      pairRow({ id: 'rl_h', nameUk: 'h_uk', nameEn: 'h_en', lblUk: tr('lbl_hours_uk'), lblEn: tr('lbl_hours_en'), valUk: rUk ? rUk.hours : '2-4 год/міс', valEn: rEn ? rEn.hours : '2-4 hrs/month' }) +
+      pairRow({ id: 'rl_x', nameUk: 'x_uk', nameEn: 'x_en', lblUk: tr('lbl_summary_uk'), lblEn: tr('lbl_summary_en'), valUk: rUk ? rUk.text : '', valEn: rEn ? rEn.text : '', type: 'textarea', required: true }) +
+      '</form>';
     var foot = '<button type="submit" form="ham-role-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button><button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
     openDrawer(isEdit ? tr('btn_edit') : tr('btn_add_role'), body, foot, function (bd) {
       var form = bd.querySelector('#ham-role-form');
@@ -2764,8 +3299,8 @@
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
         var fd = new FormData(form);
-        var oEn = { title: String(fd.get('t_en') || '').trim(), hours: String(fd.get('h_en') || '').trim(), text: String(fd.get('x_en') || '').trim() };
         var oUk = { title: String(fd.get('t_uk') || '').trim(), hours: String(fd.get('h_uk') || '').trim(), text: String(fd.get('x_uk') || '').trim() };
+        var oEn = { title: String(fd.get('t_en') || '').trim() || oUk.title, hours: String(fd.get('h_en') || '').trim() || oUk.hours, text: String(fd.get('x_en') || '').trim() || oUk.text };
         commitChange(function (en, uk) {
           if (isEdit) { en.volunteer.roles[editIdx] = oEn; uk.volunteer.roles[editIdx] = oUk; }
           else { en.volunteer.roles.push(oEn); uk.volunteer.roles.push(oUk); }
@@ -2785,13 +3320,9 @@
     var body =
       '<div id="ham-form-err" class="ham-ed-alert ham-ed-alert--err" hidden></div>' +
       '<form id="ham-faq-form">' +
-      '<div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label>Питання (UA)</label><input name="q_uk" type="text" required value="' + esc(fUk ? fUk.q : '') + '"></div>' +
-      '<div class="ham-ed-field"><label>Question (EN)</label><input name="q_en" type="text" required value="' + esc(fEn ? fEn.q : '') + '"></div>' +
-      '</div><div class="ham-ed-grid-2">' +
-      '<div class="ham-ed-field"><label>Відповідь (UA)</label><textarea name="a_uk" required>' + esc(fUk ? fUk.a : '') + '</textarea></div>' +
-      '<div class="ham-ed-field"><label>Answer (EN)</label><textarea name="a_en" required>' + esc(fEn ? fEn.a : '') + '</textarea></div>' +
-      '</div></form>';
+      pairRow({ id: 'fq_q', nameUk: 'q_uk', nameEn: 'q_en', lblUk: tr('lbl_q_uk'), lblEn: tr('lbl_q_en'), valUk: fUk ? fUk.q : '', valEn: fEn ? fEn.q : '', required: true }) +
+      pairRow({ id: 'fq_a', nameUk: 'a_uk', nameEn: 'a_en', lblUk: tr('lbl_a_uk'), lblEn: tr('lbl_a_en'), valUk: fUk ? fUk.a : '', valEn: fEn ? fEn.a : '', type: 'textarea', required: true }) +
+      '</form>';
     var foot = '<button type="submit" form="ham-faq-form" class="ham-ed-btn ham-ed-btn--primary ham-ed-btn--lg">' + esc(tr('btn_save')) + '</button><button type="button" class="ham-ed-btn ham-ed-btn--lg" data-ed-act="close-modal">' + esc(tr('btn_cancel')) + '</button>';
     openDrawer(isEdit ? tr('btn_edit') : tr('btn_add_faq'), body, foot, function (bd) {
       var form = bd.querySelector('#ham-faq-form');
@@ -2799,8 +3330,8 @@
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
         var fd = new FormData(form);
-        var oEn = { q: String(fd.get('q_en') || '').trim(), a: String(fd.get('a_en') || '').trim() };
         var oUk = { q: String(fd.get('q_uk') || '').trim(), a: String(fd.get('a_uk') || '').trim() };
+        var oEn = { q: String(fd.get('q_en') || '').trim() || oUk.q, a: String(fd.get('a_en') || '').trim() || oUk.a };
         commitChange(function (en, uk) {
           if (isEdit) { en.volunteer.faqs[editIdx] = oEn; uk.volunteer.faqs[editIdx] = oUk; }
           else { en.volunteer.faqs.push(oEn); uk.volunteer.faqs.push(oUk); }
@@ -2814,43 +3345,36 @@
   }
 
   // --------------------------------------------------------------------------
-  // Drawer 5: Enquiries Inbox, Revisions History & Interactive 60s Help
+  // Drawer 5: Enquiries, Revisions & 60-Second Help
   // --------------------------------------------------------------------------
   function openEnquiriesDrawer(filterStatus) {
     var st = filterStatus || 'all';
     var all = storeState.enquiries || [];
-    var filtered = all.filter(function (e) {
-      return st === 'all' || e.status === st;
-    });
+    var filtered = all.filter(function (e) { return st === 'all' || e.status === st; });
 
     var tabs = [
       { k: 'all', l: tr('enq_all') + ' (' + all.length + ')' },
       { k: 'new', l: tr('enq_new') + ' (' + all.filter(function (x) { return x.status === 'new'; }).length + ')' },
       { k: 'in_progress', l: tr('enq_progress') + ' (' + all.filter(function (x) { return x.status === 'in_progress'; }).length + ')' },
       { k: 'closed', l: tr('enq_closed') + ' (' + all.filter(function (x) { return x.status === 'closed'; }).length + ')' }
-    ]
-      .map(function (t) {
-        return '<button type="button" class="ham-ed-tab' + (t.k === st ? ' is-active' : '') + '" data-ed-act="open-drawer" data-drawer="enquiries" data-status="' + t.k + '">' + esc(t.l) + '</button>';
-      })
-      .join('');
+    ].map(function (t) {
+      return '<button type="button" class="ham-ed-tab' + (t.k === st ? ' is-active' : '') + '" data-ed-act="open-drawer" data-drawer="enquiries" data-status="' + t.k + '">' + esc(t.l) + '</button>';
+    }).join('');
 
     var rows = filtered.length
       ? '<div class="ham-ed-rows">' +
-        filtered
-          .map(function (e) {
-            return (
-              '<div class="ham-ed-row"><div class="ham-ed-row__main"><div>' +
-              '<p class="ham-ed-row__title">' + esc(e.full_name) + ' <span class="ham-ed-pill">' + esc(e.route_type) + '</span> <span class="ham-ed-pill">' + esc(e.status) + '</span></p>' +
-              '<p class="ham-ed-row__meta"><a href="mailto:' + esc(e.email) + '">' + esc(e.email) + '</a> | ' + esc(String(e.createdAt || '').slice(0, 16).replace('T', ' ')) + '</p>' +
-              '<p style="margin:0.35rem 0 0;font-size:14px;">' + esc(e.message) + '</p></div></div>' +
-              '<div class="ham-ed-row__actions">' +
-              (e.status !== 'in_progress' ? '<button type="button" class="ham-ed-btn ham-ed-btn--sm" data-ed-act="enq-status" data-id="' + e.id + '" data-st="in_progress" data-filter="' + st + '">' + esc(tr('enq_mark_prog')) + '</button>' : '') +
-              (e.status !== 'closed' ? '<button type="button" class="ham-ed-btn ham-ed-btn--sm ham-ed-btn--primary" data-ed-act="enq-status" data-id="' + e.id + '" data-st="closed" data-filter="' + st + '">' + esc(tr('enq_mark_done')) + '</button>' : '') +
-              '</div></div>'
-            );
-          })
-          .join('') +
-        '</div>'
+        filtered.map(function (e) {
+          return (
+            '<div class="ham-ed-row"><div class="ham-ed-row__main"><div>' +
+            '<p class="ham-ed-row__title">' + esc(e.full_name) + ' <span class="ham-ed-pill">' + esc(e.route_type) + '</span> <span class="ham-ed-pill">' + esc(e.status) + '</span></p>' +
+            '<p class="ham-ed-row__meta"><a href="mailto:' + esc(e.email) + '">' + esc(e.email) + '</a> | ' + esc(String(e.createdAt || '').slice(0, 16).replace('T', ' ')) + '</p>' +
+            '<p style="margin:0.35rem 0 0;font-size:14px;">' + esc(e.message) + '</p></div></div>' +
+            '<div class="ham-ed-row__actions">' +
+            (e.status !== 'in_progress' ? '<button type="button" class="ham-ed-btn ham-ed-btn--sm" data-ed-act="enq-status" data-id="' + e.id + '" data-st="in_progress" data-filter="' + st + '">' + esc(tr('enq_mark_prog')) + '</button>' : '') +
+            (e.status !== 'closed' ? '<button type="button" class="ham-ed-btn ham-ed-btn--sm ham-ed-btn--primary" data-ed-act="enq-status" data-id="' + e.id + '" data-st="closed" data-filter="' + st + '">' + esc(tr('enq_mark_done')) + '</button>' : '') +
+            '</div></div>'
+          );
+        }).join('') + '</div>'
       : '<p class="ham-ed-hint">' + esc(tr('enq_empty')) + '</p>';
 
     openDrawer(tr('nav_enquiries'), '<div class="ham-ed-tabs">' + tabs + '</div>' + rows, '');
@@ -2860,47 +3384,37 @@
     var revs = storeState.revisions || [];
     var rows = revs.length
       ? '<div class="ham-ed-rows">' +
-        revs
-          .map(function (r) {
-            var sum = uiLang === 'en' ? r.summaryEn : r.summaryUk;
-            return (
-              '<div class="ham-ed-row"><div class="ham-ed-row__main"><div>' +
-              '<p class="ham-ed-row__title">' + esc(sum) + '</p>' +
-              '<p class="ham-ed-row__meta">' + esc(String(r.createdAt || '').slice(0, 19).replace('T', ' ')) + '</p></div></div>' +
-              '<div class="ham-ed-row__actions"><button type="button" class="ham-ed-btn ham-ed-btn--sm" data-ed-act="undo-rev" data-rev="' + r.id + '">' + esc(tr('btn_undo')) + '</button></div></div>'
-            );
-          })
-          .join('') +
-        '</div>'
-      : '<p class="ham-ed-hint">No previous snapshots yet.</p>';
+        revs.map(function (r) {
+          var sum = uiLang === 'en' ? r.summaryEn : r.summaryUk;
+          return (
+            '<div class="ham-ed-row"><div class="ham-ed-row__main"><div>' +
+            '<p class="ham-ed-row__title">' + esc(sum) + '</p>' +
+            '<p class="ham-ed-row__meta">' + esc(String(r.createdAt || '').slice(0, 19).replace('T', ' ')) + '</p></div></div>' +
+            '<div class="ham-ed-row__actions"><button type="button" class="ham-ed-btn ham-ed-btn--sm" data-ed-act="undo-rev" data-rev="' + r.id + '">' + esc(tr('btn_undo')) + '</button></div></div>'
+          );
+        }).join('') + '</div>'
+      : '<p class="ham-ed-hint">' + esc(tr('no_revs')) + '</p>';
     openDrawer(tr('btn_revisions'), rows, '');
   }
 
   function openHelpDrawer() {
     var guides = tr('help_guides') || [];
-    var cards = guides
-      .map(function (g) {
-        var steps = (g.steps || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
-        return '<article class="ham-ed-help-card" data-ham-help-card><h3>' + esc(g.title) + '</h3><ol>' + steps + '</ol></article>';
-      })
-      .join('');
-    var body =
-      '<div class="ham-ed-field"><input type="search" id="ham-help-search" placeholder="' + esc(tr('help_search')) + '"></div>' +
-      cards;
-    openDrawer(tr('help_title'), body, '', function (bd) {
+    var cards = guides.map(function (g) {
+      var steps = (g.steps || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('');
+      return '<article class="ham-ed-help-card" data-ham-help-card><h3>' + esc(g.title) + '</h3><ol>' + steps + '</ol></article>';
+    }).join('');
+    openDrawer(tr('help_title'), '<div class="ham-ed-field"><input type="search" id="ham-help-search" placeholder="' + esc(tr('help_search')) + '"></div>' + cards, '', function (bd) {
       var s = bd.querySelector('#ham-help-search');
       var items = bd.querySelectorAll('[data-ham-help-card]');
       s.addEventListener('input', function () {
         var q = String(s.value || '').trim().toLowerCase();
-        items.forEach(function (el) {
-          el.hidden = q !== '' && (el.textContent || '').toLowerCase().indexOf(q) === -1;
-        });
+        items.forEach(function (el) { el.hidden = q !== '' && (el.textContent || '').toLowerCase().indexOf(q) === -1; });
       });
     });
   }
 
   // --------------------------------------------------------------------------
-  // List & Event Quick Mutations (Up / Down / Archive / Home / Hide / Delete)
+  // List & Event Quick Mutations
   // --------------------------------------------------------------------------
   function swapArr(arr, idx, delta) {
     var target = idx + delta;
@@ -2912,41 +3426,18 @@
 
   function handleEventOp(idx, op) {
     if (op === 'delete' && !window.confirm(tr('confirm_delete'))) return;
-    commitChange(
-      function (en, uk) {
-        var eList = en.eventsPage.events;
-        var uList = uk.eventsPage.events;
-        if (!eList[idx] || !uList[idx]) return;
-        if (op === 'archive') {
-          eList[idx].section = 'archive';
-          uList[idx].section = 'archive';
-          eList[idx].showOnHome = false;
-          uList[idx].showOnHome = false;
-        } else if (op === 'unarchive') {
-          eList[idx].section = 'upcoming';
-          uList[idx].section = 'upcoming';
-        } else if (op === 'toggle_home') {
-          var next = !eList[idx].showOnHome;
-          eList[idx].showOnHome = next;
-          uList[idx].showOnHome = next;
-        } else if (op === 'toggle_hide') {
-          var h = !eList[idx].hidden;
-          eList[idx].hidden = h;
-          uList[idx].hidden = h;
-        } else if (op === 'up') {
-          swapArr(eList, idx, -1);
-          swapArr(uList, idx, -1);
-        } else if (op === 'down') {
-          swapArr(eList, idx, 1);
-          swapArr(uList, idx, 1);
-        } else if (op === 'delete') {
-          eList.splice(idx, 1);
-          uList.splice(idx, 1);
-        }
-      },
-      'Оновлено список подій (' + op + ')',
-      'Updated events list (' + op + ')'
-    );
+    commitChange(function (en, uk) {
+      var eList = en.eventsPage.events;
+      var uList = uk.eventsPage.events;
+      if (!eList[idx] || !uList[idx]) return;
+      if (op === 'archive') { eList[idx].section = 'archive'; uList[idx].section = 'archive'; eList[idx].showOnHome = false; uList[idx].showOnHome = false; }
+      else if (op === 'unarchive') { eList[idx].section = 'upcoming'; uList[idx].section = 'upcoming'; }
+      else if (op === 'toggle_home') { var next = !eList[idx].showOnHome; eList[idx].showOnHome = next; uList[idx].showOnHome = next; }
+      else if (op === 'toggle_hide') { var h = !eList[idx].hidden; eList[idx].hidden = h; uList[idx].hidden = h; }
+      else if (op === 'up') { swapArr(eList, idx, -1); swapArr(uList, idx, -1); }
+      else if (op === 'down') { swapArr(eList, idx, 1); swapArr(uList, idx, 1); }
+      else if (op === 'delete') { eList.splice(idx, 1); uList.splice(idx, 1); }
+    }, 'Оновлено список подій (' + op + ')', 'Updated events list (' + op + ')');
   }
 
   function handleListOp(col, idx, op, reopenHubTab) {
@@ -2955,27 +3446,22 @@
       if (col === 'projects') return root.projects;
       if (col === 'activities') return root.activities;
       if (col === 'history') return root.history.entries;
-      if (col === 'digest') return root.digest.rubrics;
-      if (col === 'white_bird') return root.whiteBird.pillars;
       if (col === 'trustees') return root.team.trustees;
       if (col === 'keyPeople') return root.team.keyPeople;
       if (col === 'volunteer_roles') return root.volunteer.roles;
       if (col === 'volunteer_faqs') return root.volunteer.faqs;
-      return null;
+      if (col === 'gov_policies') return root.governance.policies;
+      return getSimpleCollection(root, col);
     }
-    commitChange(
-      function (en, uk) {
-        var lEn = getList(en);
-        var lUk = getList(uk);
-        if (!lEn || !lUk || !lEn[idx]) return;
-        if (op === 'up') { swapArr(lEn, idx, -1); swapArr(lUk, idx, -1); }
-        else if (op === 'down') { swapArr(lEn, idx, 1); swapArr(lUk, idx, 1); }
-        else if (op === 'toggle_hide') { var h = !lEn[idx].hidden; lEn[idx].hidden = h; lUk[idx].hidden = h; }
-        else if (op === 'delete') { lEn.splice(idx, 1); lUk.splice(idx, 1); }
-      },
-      'Оновлено розділ: ' + col,
-      'Updated section: ' + col
-    ).then(function () {
+    commitChange(function (en, uk) {
+      var lEn = getList(en);
+      var lUk = getList(uk);
+      if (!lEn || !lUk || !lEn[idx]) return;
+      if (op === 'up') { swapArr(lEn, idx, -1); swapArr(lUk, idx, -1); }
+      else if (op === 'down') { swapArr(lEn, idx, 1); swapArr(lUk, idx, 1); }
+      else if (op === 'toggle_hide') { var h = !lEn[idx].hidden; lEn[idx].hidden = h; lUk[idx].hidden = h; }
+      else if (op === 'delete') { lEn.splice(idx, 1); lUk.splice(idx, 1); }
+    }, 'Оновлено розділ: ' + col, 'Updated section: ' + col).then(function () {
       if (reopenHubTab) openProjectsHubDrawer(reopenHubTab);
     });
   }
@@ -2988,22 +3474,15 @@
     if (copyBtn) {
       var src = document.getElementById(copyBtn.getAttribute('data-copy-from'));
       var dst = document.getElementById(copyBtn.getAttribute('data-copy-to'));
-      if (src && dst) {
-        dst.value = src.value;
-        dirtyForm = true;
-        dst.focus();
-      }
+      if (src && dst) { dst.value = src.value; dirtyForm = true; dst.focus(); }
       return;
     }
 
     var trigger = ev.target.closest ? ev.target.closest('[data-admin-trigger]') : null;
     if (trigger) {
       ev.preventDefault();
-      if (editorActive) {
-        openOverviewDrawer();
-      } else {
-        openPasswordModal();
-      }
+      if (editorActive) openOverviewDrawer();
+      else openPasswordModal();
       return;
     }
 
@@ -3011,7 +3490,13 @@
     if (!actBtn) return;
 
     var act = actBtn.getAttribute('data-ed-act');
-    if (act === 'close-modal') {
+    if (act === 'toggle-mob-menu') {
+      var panel = barEl && barEl.querySelector('#ham-ed-mob-panel');
+      if (panel) {
+        var isOpen = panel.classList.toggle('is-open');
+        actBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      }
+    } else if (act === 'close-modal') {
       closeActiveModal(false);
     } else if (act === 'dismiss-toast') {
       if (toastEl) toastEl.hidden = true;
@@ -3044,10 +3529,35 @@
       openProjectForm(parseInt(actBtn.getAttribute('data-idx'), 10));
     } else if (act === 'edit-activity') {
       openActivityForm(parseInt(actBtn.getAttribute('data-idx'), 10));
+    } else if (act === 'edit-pathway') {
+      openLinkCardForm('pathway', parseInt(actBtn.getAttribute('data-idx'), 10));
+    } else if (act === 'edit-spotlight') {
+      openLinkCardForm('spotlight', parseInt(actBtn.getAttribute('data-idx'), 10));
+    } else if (act === 'edit-about-who') {
+      openAboutWhoForm();
+    } else if (act === 'edit-digest-welcome') {
+      openParagraphSectionForm('digest');
+    } else if (act === 'edit-wb-overview') {
+      openParagraphSectionForm('white-bird');
+    } else if (act === 'edit-team-cta') {
+      openTeamCtaForm();
+    } else if (act === 'edit-donate-membership') {
+      openDonateMembershipForm();
+    } else if (act === 'edit-contact-direct') {
+      openContactDirectForm();
+    } else if (act === 'add-policy') {
+      openPolicyForm(-1);
+    } else if (act === 'edit-policy') {
+      openPolicyForm(parseInt(actBtn.getAttribute('data-idx'), 10));
     } else if (act === 'add-team') {
       openTeamForm(actBtn.getAttribute('data-group') || 'keyPeople', -1);
     } else if (act === 'edit-team') {
       openTeamForm(actBtn.getAttribute('data-group') || 'keyPeople', parseInt(actBtn.getAttribute('data-idx'), 10));
+    } else if (act === 'team-photo') {
+      var grp = actBtn.getAttribute('data-group') || 'keyPeople';
+      var tIdx = parseInt(actBtn.getAttribute('data-idx'), 10);
+      var existingImg = storeState.en.team[grp] && storeState.en.team[grp][tIdx] ? storeState.en.team[grp][tIdx].image : '';
+      openReplacePhotoModal(existingImg || '', { group: grp, idx: tIdx });
     } else if (act === 'add-history') {
       openHistoryForm(-1);
     } else if (act === 'edit-history') {
@@ -3065,19 +3575,11 @@
     } else if (act === 'edit-faq') {
       openFaqForm(parseInt(actBtn.getAttribute('data-idx'), 10));
     } else if (act === 'list-op') {
-      handleListOp(
-        actBtn.getAttribute('data-col'),
-        parseInt(actBtn.getAttribute('data-idx'), 10),
-        actBtn.getAttribute('data-op'),
-        actBtn.getAttribute('data-reopen-hub')
-      );
+      handleListOp(actBtn.getAttribute('data-col'), parseInt(actBtn.getAttribute('data-idx'), 10), actBtn.getAttribute('data-op'), actBtn.getAttribute('data-reopen-hub'));
     } else if (act === 'replace-photo') {
-      openReplacePhotoModal(actBtn.getAttribute('data-file'));
+      openReplacePhotoModal(actBtn.getAttribute('data-file'), null);
     } else if (act === 'undo-rev') {
-      var revId = parseInt(actBtn.getAttribute('data-rev'), 10);
-      restoreRevision(revId).then(function () {
-        closeActiveModal(true);
-      });
+      restoreRevision(parseInt(actBtn.getAttribute('data-rev'), 10)).then(function () { closeActiveModal(true); });
     } else if (act === 'unlock-guardrail') {
       if (window.confirm(tr('guardrail_confirm'))) {
         guardrailUnlocked = true;
@@ -3091,26 +3593,15 @@
       var id = parseInt(actBtn.getAttribute('data-id'), 10);
       var nextSt = actBtn.getAttribute('data-st');
       var filter = actBtn.getAttribute('data-filter') || 'all';
-      (storeState.enquiries || []).forEach(function (e) {
-        if (e.id === id) e.status = nextSt;
-      });
-      dbSet('cms_state', storeState).then(function () {
-        updateTopBarCounts();
-        openEnquiriesDrawer(filter);
-      });
+      (storeState.enquiries || []).forEach(function (e) { if (e.id === id) e.status = nextSt; });
+      dbSet('cms_state', storeState).then(function () { mountEditorBar(); openEnquiriesDrawer(filter); });
     } else if (act === 'export-json') {
-      var payload = {
-        exportedAt: new Date().toISOString(),
-        en: storeState.en,
-        uk: storeState.uk,
-        photos: storeState.photos || {},
-        enquiries: storeState.enquiries || []
-      };
+      var payload = { exportedAt: new Date().toISOString(), en: storeState.en, uk: storeState.uk, photos: storeState.photos || {}, enquiries: storeState.enquiries || [] };
       var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = 'ukrham-site-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.download = 'ukrham-christmas-backup-' + new Date().toISOString().slice(0, 10) + '.json';
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -3142,17 +3633,10 @@
     }
 
     document.addEventListener('click', handleDelegatedClick);
-    document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && activeBackdrop) closeActiveModal(false);
-    });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && activeBackdrop) closeActiveModal(false); });
     window.addEventListener('resize', syncTopBarHeight);
-    window.addEventListener('beforeunload', function (ev) {
-      if (!dirtyForm) return;
-      ev.preventDefault();
-      ev.returnValue = '';
-    });
+    window.addEventListener('beforeunload', function (ev) { if (!dirtyForm) return; ev.preventDefault(); ev.returnValue = ''; });
 
-    // Capture contact form submissions into the local Enquiries inbox
     window.addEventListener('ukrham:enquiry', function (ev) {
       var detail = ev.detail || {};
       ensureStateLoaded().then(function () {
@@ -3168,9 +3652,7 @@
           createdAt: new Date().toISOString()
         });
         try { localStorage.setItem(HAS_EDITS_KEY, '1'); } catch (e) {}
-        dbSet('cms_state', storeState).then(function () {
-          if (editorActive) updateTopBarCounts();
-        });
+        dbSet('cms_state', storeState).then(function () { if (editorActive) mountEditorBar(); });
       });
     });
 
@@ -3181,13 +3663,8 @@
       hasEdits = localStorage.getItem(HAS_EDITS_KEY) === '1';
     } catch (e) {}
 
-    if (unlocked) {
-      activateEditorMode();
-    } else if (hasEdits) {
-      ensureStateLoaded().then(function () {
-        renderCurrentPage();
-      });
-    }
+    if (unlocked) activateEditorMode();
+    else if (hasEdits) ensureStateLoaded().then(renderCurrentPage);
   }
 
   document.addEventListener('DOMContentLoaded', init);
